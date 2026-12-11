@@ -24,7 +24,22 @@ const COURSE_PREREQUISITES = {
   "Revit Architecture Advanced + V-Ray": ["Revit Architecture"]
 };
 
-function checkPrerequisites(courseName, existingEnrollments, cartItems) {
+// Revit 3 (BIM Coordinator): open to students who COMPLETED Revit 2 with us,
+// or who passed the entrance exam (revit3-exam.html).
+const REVIT3_COURSE = "BIM Coordinator";
+function canRegisterRevit3(existingEnrollments, studentData) {
+  const doneRevit2 = (existingEnrollments || []).some(
+    en => en.courseName === "Revit Architecture Advanced + V-Ray" && en.status === "completed"
+  );
+  return doneRevit2 || !!(studentData && studentData.revit3ExamPassed === true);
+}
+
+function checkPrerequisites(courseName, existingEnrollments, cartItems, studentData) {
+  if (courseName === REVIT3_COURSE) {
+    return canRegisterRevit3(existingEnrollments, studentData)
+      ? { ok: true }
+      : { ok: false, missing: "BIM Coordinator Entrance Exam", needsExam: true };
+  }
   const required = COURSE_PREREQUISITES[courseName];
   if (!required) return { ok: true };
 
@@ -253,7 +268,7 @@ async function submitCart(cartItems) {
       continue;
     }
 
-    const prereq = checkPrerequisites(item.courseName, existingEnrollments.concat(newEnrollments), []);
+    const prereq = checkPrerequisites(item.courseName, existingEnrollments.concat(newEnrollments), [], studentData);
     if (!prereq.ok) {
       skipped.push(`${item.courseName} (requires ${prereq.missing} first)`);
       continue;
