@@ -234,6 +234,46 @@
         function updateRevit2CardDiscount(){let e=270,t=parseFloat(document.getElementById("revit2-card-price")?.innerText),n=document.getElementById("revit2-card-discount");if(t>0&&e>t&&n){let d=Math.round((e-t)/e*100);n.innerText=d}}updateRevit2CardDiscount();
     </script>
 
+<!-- 3b. BIM Coordinator Card -->
+            <div id="revit3" class="glass-card rounded-2xl p-6 flex flex-col justify-between hover:border-amber-500/40 transition group border-amber-500/40">
+                <div>
+                   <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 rounded-xl bg-black/40 border border-amber-500/20 flex items-center justify-center p-2">
+                            <img src="revit.png" alt="Revit BIM Coordinator" class="w-full h-full object-contain">
+                        </div>
+                        <div class="text-left rtl:text-right">
+                            <div class="flex items-center gap-2">
+                                 <span class="text-xs bg-amber-500/10 text-amber-400 px-2.5 py-1 rounded-lg border border-amber-500/20 font-bold block"><span id="revit3-card-price">199</span>$</span>
+                                 <span class="text-xs text-gray-500 line-through">350$</span>
+                            </div>
+                            <span class="text-[10px] text-emerald-400 block font-bold mt-1">
+                                <span id="revit3-card-discount">43</span>% Off
+                            </span>
+                        </div>
+                   </div>
+                   <div class="flex items-center gap-2 mb-2 flex-wrap">
+                        <span class="text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded font-bold" data-ar="جديد" data-en="NEW">NEW</span>
+                        <span class="text-[10px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded font-bold" data-ar="عملي" data-en="Practical">Practical</span>
+                        <span class="text-[9px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded font-bold flex items-center gap-1">
+                            <i class="fa-solid fa-video text-[8px]"></i> Online via Zoom
+                        </span>
+                   </div>
+                   <h3 class="text-lg font-bold text-white mb-2 group-hover:text-amber-400 transition">BIM Coordinator</h3>
+                   <p class="text-xs text-gray-400 font-light mb-3 line-clamp-3" data-ar="اصبح منسّق BIM: اقرأ مخططات MEP (تكييف، صحي، إطفاء، كهرباء)، اجمع النماذج، اكتشف التعارضات في نافيسووركس وقُد اجتماعات التنسيق." data-en="Become a BIM Coordinator: read MEP drawings (HVAC, plumbing, fire fighting, electrical), federate models, run clash detection in Navisworks and lead coordination.">
+                        Become a BIM Coordinator: read MEP drawings (HVAC, plumbing, fire fighting, electrical), federate models, run clash detection in Navisworks and lead coordination.
+                   </p>
+                   <p class="text-[10px] text-amber-300/80 mb-4 flex items-center gap-1.5"><i class="fa-solid fa-key"></i> <span data-ar="بعد ريفيت 2 أو عبر امتحان دخول" data-en="After Revit 2 or via an entrance exam">After Revit 2 or via an entrance exam</span></p>
+                </div>
+                <button onclick="openModal('revit3Modal')" class="w-full bg-amber-500/10 border border-amber-500/30 text-amber-300 py-2.5 rounded-xl text-xs font-bold hover:bg-amber-500 hover:text-black transition flex items-center justify-center space-x-2 rtl:space-x-reverse">
+                    <span data-ar="عرض التفاصيل والمحاور" data-en="View Details & Syllabus">View Details & Syllabus</span>
+                    <i class="fa-solid fa-arrow-left rtl:rotate-180 text-[10px]"></i>
+                </button>
+            </div>
+<script>
+        function updateRevit3CardDiscount(){let e=350,t=parseFloat(document.getElementById("revit3-card-price")?.innerText),n=document.getElementById("revit3-card-discount");if(t>0&&e>t&&n){n.innerText=Math.round((e-t)/e*100)}}updateRevit3CardDiscount();
+    </script>
+
+
 <!-- 4. Photoshop Rendering Card -->
             <div class="glass-card rounded-2xl p-6 flex flex-col justify-between hover:border-amber-500/40 transition group">
                 <div>
@@ -568,6 +608,117 @@
         function updateRevit2Info(){let e=new Date,t=e.getFullYear(),n=e.getMonth(),a=new Date(t,n,1),i=a.getDay(),r=(1-i+7)%7;a.setDate(1+r),e>a&&(n++,n>11&&(n=0,t++),a=new Date(t,n,1),i=a.getDay(),r=(1-i+7)%7,a.setDate(1+r));let d=String(a.getDate()).padStart(2,"0"),o=String(a.getMonth()+1).padStart(2,"0"),g=document.getElementById("revit2-date");g&&(g.innerText=`${d}/${o}`);let l=parseFloat(document.getElementById("revit2-price")?.innerText),u=parseFloat(document.getElementById("revit2-original")?.innerText),m=document.getElementById("revit2-discount");if(u>0&&u>l&&m){let e=Math.round((u-l)/u*100);m.innerText=e}}updateRevit2Info();
     </script>
 
+<!-- 3b. BIM Coordinator Modal -->
+    <div id="revit3Modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
+        <div class="glass-card bg-[#121216] border border-amber-500/40 rounded-3xl max-w-lg w-full p-6 relative max-h-[90vh] overflow-y-auto text-left rtl:text-right ltr:text-left">
+            <button onclick="closeModal('revit3Modal')" class="absolute top-4 right-4 rtl:left-4 ltr:right-4 text-gray-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+
+            <div class="flex items-center space-x-3 rtl:space-x-reverse mb-4">
+               <div class="w-12 h-12 rounded-xl glass-card flex items-center justify-center p-2 border border-amber-500/30">
+                    <img src="revit.png" alt="Revit BIM Coordinator" class="w-full h-full object-contain">
+               </div>
+               <div>
+                    <span class="text-[10px] gold-accent font-bold uppercase" data-ar="برنامج تدريبي عملي" data-en="Practical Training Program">Practical Training Program</span>
+                    <h3 class="text-xl font-black text-white">BIM Coordinator</h3>
+               </div>
+            </div>
+
+            <div class="space-y-4 text-xs text-gray-300">
+               <div class="grid grid-cols-3 gap-2 bg-black/40 p-3 rounded-2xl border border-amber-500/10 text-center">
+                    <div>
+                        <span class="text-gray-500 block text-[10px]" data-ar="عدد الجلسات" data-en="Sessions">Sessions</span>
+                        <strong class="text-amber-400 text-sm" data-ar="12 جلسة (6 أسابيع)" data-en="12 Sessions (6 Wks)">12 Sessions (6 Wks)</strong>
+                        <span class="text-[10px] text-gray-500 block" data-ar="جلستان أسبوعياً" data-en="2 sessions / week">2 sessions / week</span>
+                    </div>
+                    <div>
+                        <span class="text-gray-500 block text-[10px]" data-ar="التكلفة" data-en="Price">Price</span>
+                        <strong class="text-amber-400 text-sm">
+                            <span id="revit3-price">199</span>$
+                            <span class="text-[10px] text-emerald-400 font-bold block">
+                                <span id="revit3-discount">43</span>% Off
+                            </span>
+                        </strong>
+                        <span id="revit3-original" class="hidden">350</span>
+                    </div>
+                    <div>
+                        <span class="text-gray-500 block text-[10px]" data-ar="تاريخ البدء" data-en="Start Date">Start Date</span>
+                        <strong class="text-amber-400 text-sm" id="revit3-date">جاري التحميل...</strong>
+                    </div>
+               </div>
+
+               <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3">
+                    <h4 class="font-bold text-amber-300 mb-1 flex items-center"><i class="fa-solid fa-key mr-1.5 rtl:ml-1.5 ltr:mr-1.5"></i> <span data-ar="شروط الالتحاق:" data-en="Who can join:">Who can join:</span></h4>
+                    <p class="text-gray-300 font-light leading-relaxed" data-ar="من أنهى دورة ريفيت 2 معنا يسجّل مباشرة. غير ذلك (مهندس معماري، داخلي، أو من خارج المركز) ينجح أولاً في امتحان دخول: 40 سؤالاً من ريفيت 1 و 2، دقيقة لكل سؤال، النجاح بـ70%." data-en="Completed Revit 2 with us? Register directly. Everyone else (architects, interior designers, or from outside the center) first passes an entrance exam: 40 questions from Revit 1 & 2, one minute each, 70% to pass.">Completed Revit 2 with us? Register directly. Everyone else (architects, interior designers, or from outside the center) first passes an entrance exam: 40 questions from Revit 1 & 2, one minute each, 70% to pass.</p>
+               </div>
+
+               <div>
+                    <h4 class="font-bold text-white mb-1.5 flex items-center"><i class="fa-solid fa-circle-info gold-accent mr-1.5 rtl:ml-1.5 ltr:mr-1.5"></i> <span data-ar="نظرة عامة عن البرنامج:" data-en="Program Overview:">Program Overview:</span></h4>
+                    <p class="text-gray-400 font-light leading-relaxed" data-ar="دورة عملية تنقلك من مستخدم ريفيت إلى منسّق BIM جاهز لسوق العمل. تتعلم قراءة وفهم مخططات التكييف والصحي والإطفاء والكهرباء، دمج نماذج كل الاختصاصات في نموذج واحد، اكتشاف التعارضات في Navisworks، وإدارة حلّها مع الفريق حتى يصبح المشروع جاهزاً للتنفيذ." data-en="A hands-on course that takes you from Revit user to job-ready BIM Coordinator. Learn to read and understand HVAC, plumbing, fire fighting and electrical drawings, federate every discipline into one model, detect clashes in Navisworks, and lead the team to resolve them until the project is ready for construction.">A hands-on course that takes you from Revit user to job-ready BIM Coordinator. Learn to read and understand HVAC, plumbing, fire fighting and electrical drawings, federate every discipline into one model, detect clashes in Navisworks, and lead the team to resolve them until the project is ready for construction.</p>
+               </div>
+
+               <div>
+                    <h4 class="font-bold text-white mb-1.5 flex items-center"><i class="fa-solid fa-list-check gold-accent mr-1.5 rtl:ml-1.5 ltr:mr-1.5"></i> <span data-ar="محاور المنهاج:" data-en="Curriculum Syllabus:">Curriculum Syllabus:</span></h4>
+                    <ul class="list-disc list-inside space-y-1.5 text-gray-400 font-light leading-relaxed">
+                        <li data-ar="الأسبوع 1 — أساسيات تنسيق BIM: دور المنسّق مقابل المُنمذج ومدير BIM، مبادئ ISO 19650، خطة تنفيذ BIM (BEP)، مستويات التطوير LOD، بيئة البيانات المشتركة CDE، وتسمية الملفات + تجهيز تمبليت ريفيت جاهز للتنسيق (Shared Parameters، View Templates، Filters)." data-en="Week 1 — BIM Coordination Foundations: coordinator vs modeler vs BIM manager, ISO 19650 basics, BIM Execution Plan (BEP), LOD, CDE and file naming + building a coordination-ready Revit template (shared parameters, view templates, filters).">Week 1 — BIM Coordination Foundations: coordinator vs modeler vs BIM manager, ISO 19650 basics, BIM Execution Plan (BEP), LOD, CDE and file naming + building a coordination-ready Revit template (shared parameters, view templates, filters).</li>
+                        <li data-ar="الأسبوع 2 — قراءة مخططات التكييف والصحي: مجاري الهواء (تغذية/راجع/شفط)، وحدات AHU وFCU وVRF، الفتحات والمقاسات، الرموز والـLegends + شبكات التغذية والصرف، الميول، التهوية، الرايزرات وغرف التفتيش." data-en="Week 2 — Reading HVAC & Plumbing Drawings: supply/return/exhaust ducts, AHU, FCU & VRF units, diffusers, duct sizing, symbols & legends + water supply, drainage slopes, vents, risers and manholes.">Week 2 — Reading HVAC & Plumbing Drawings: supply/return/exhaust ducts, AHU, FCU & VRF units, diffusers, duct sizing, symbols & legends + water supply, drainage slopes, vents, risers and manholes.</li>
+                        <li data-ar="الأسبوع 3 — قراءة مخططات الإطفاء والكهرباء: الرشاشات وتغطيتها، صناديق الحريق، غرفة مضخات الحريق، الرايزرات الرطبة والجافة + مخططات الإنارة والقوى، حوامل الكابلات، اللوحات والمخطط الأحادي، وأنظمة التيار الخفيف." data-en="Week 3 — Reading Fire Fighting & Electrical Drawings: sprinklers and coverage, hose reels, fire pump room, wet/dry risers + lighting & power layouts, cable trays, distribution boards & single-line diagrams, and ELV systems.">Week 3 — Reading Fire Fighting & Electrical Drawings: sprinklers and coverage, hose reels, fire pump room, wet/dry risers + lighting & power layouts, cable trays, distribution boards & single-line diagrams, and ELV systems.</li>
+                        <li data-ar="الأسبوع 4 — دمج النماذج في ريفيت: ربط النماذج المعمارية والإنشائية وMEP، الإحداثيات المشتركة، Copy/Monitor، الـWorksets، مناظير تنسيق وفلاتر حسب النظام، Interference Check، ودراسة فراغ السقف والارتفاعات الحرة." data-en="Week 4 — Federating Models in Revit: linking Architecture, Structure & MEP, shared coordinates, Copy/Monitor, worksets, coordination views & system filters, Interference Check, and ceiling-void / clear-height studies.">Week 4 — Federating Models in Revit: linking Architecture, Structure & MEP, shared coordinates, Copy/Monitor, worksets, coordination views & system filters, Interference Check, and ceiling-void / clear-height studies.</li>
+                        <li data-ar="الأسبوع 5 — كشف التعارضات في Navisworks Manage: ملفات NWC/NWD، Selection & Search Sets، Clash Detective (تعارض صلب، مسافات أمان، تكرار)، التسامحات، تجميع التعارضات وحالاتها، Viewpoints وRedlines، تقارير HTML/XML، ومصفوفة وأولويات التعارض." data-en="Week 5 — Clash Detection in Navisworks Manage: NWC/NWD files, selection & search sets, Clash Detective (hard, clearance, duplicates), tolerances, grouping & clash statuses, viewpoints & redlines, HTML/XML reports, clash matrix and priority rules.">Week 5 — Clash Detection in Navisworks Manage: NWC/NWD files, selection & search sets, Clash Detective (hard, clearance, duplicates), tolerances, grouping & clash statuses, viewpoints & redlines, HTML/XML reports, clash matrix and priority rules.</li>
+                        <li data-ar="الأسبوع 6 — سير عمل التنسيق والمشروع النهائي: تتبّع المشاكل (BCF)، إدارة اجتماعات التنسيق، فتحات الأعمال المدنية (Sleeves/Openings)، مقدمة TimeLiner 4D، ومشروع نهائي على مشروع حقيقي: دمج، كشف، حل وتقديم تقرير التعارضات + شهادة." data-en="Week 6 — Coordination Workflow & Final Project: issue tracking (BCF), running coordination meetings, builder's work openings & sleeves, intro to TimeLiner 4D, and a final project on a real building: federate, detect, resolve and present a clash report + certificate.">Week 6 — Coordination Workflow & Final Project: issue tracking (BCF), running coordination meetings, builder's work openings & sleeves, intro to TimeLiner 4D, and a final project on a real building: federate, detect, resolve and present a clash report + certificate.</li>
+                    </ul>
+               </div>
+
+               <div>
+                    <h4 class="font-bold text-white mb-1.5 flex items-center"><i class="fa-solid fa-laptop gold-accent mr-1.5 rtl:ml-1.5 ltr:mr-1.5"></i> <span data-ar="البرامج المطلوبة:" data-en="Software:">Software:</span></h4>
+                    <p class="text-gray-400 font-light" data-ar="Autodesk Revit 2024 أو أحدث + Autodesk Navisworks Manage." data-en="Autodesk Revit 2024 or newer + Autodesk Navisworks Manage.">Autodesk Revit 2024 or newer + Autodesk Navisworks Manage.</p>
+               </div>
+            </div>
+
+            <div class="mt-6 flex gap-3">
+                <button onclick="openRevit3Register()"
+                  class="flex-1 bg-gold text-black py-2.5 rounded-xl font-extrabold text-xs uppercase tracking-wider flex items-center justify-center space-x-2 rtl:space-x-reverse hover:brightness-110 transition shadow-lg shadow-amber-500/15">
+                    <span data-ar="التسجيل الآن" data-en="Register Now">Register Now</span>
+                </button>
+                <a href="https://wa.me/96171967714?text=مرحباً، أهتم بالتسجيل والاستفسار عن دورة BIM Coordinator" target="_blank" class="flex-1 glass-card text-emerald-400 border border-emerald-500/30 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center space-x-2 rtl:space-x-reverse hover:bg-emerald-500/10 transition">
+                    <i class="fa-brands fa-whatsapp text-sm"></i>
+                    <span data-ar="استفسار واتساب" data-en="WhatsApp Inquiry">WhatsApp Inquiry</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+<!-- Revit 3 gate: shown when the student hasn't completed Revit 2 / passed the exam -->
+    <div id="revit3GateModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
+        <div class="glass-card bg-[#121216] border border-amber-500/40 rounded-3xl max-w-md w-full p-6 relative text-center">
+            <button onclick="closeModal('revit3GateModal')" class="absolute top-4 right-4 rtl:left-4 ltr:right-4 text-gray-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center mb-3"><i class="fa-solid fa-key text-amber-400 text-xl"></i></div>
+            <h3 class="text-lg font-black text-white mb-2" data-ar="امتحان الدخول مطلوب" data-en="Entrance exam required">Entrance exam required</h3>
+            <p class="text-xs text-gray-400 leading-relaxed mb-5" data-ar="دورة BIM Coordinator مخصّصة لمن يتقن ريفيت. بما أنك لم تُكمل ريفيت 2 معنا، انجح بامتحان قصير (40 سؤالاً، حوالي 40 دقيقة) ليفتح لك التسجيل فوراً." data-en="BIM Coordinator is for people who already master Revit. Since you haven't completed Revit 2 with us, pass a short exam (40 questions, about 40 minutes) and registration opens instantly.">BIM Coordinator is for people who already master Revit. Since you haven't completed Revit 2 with us, pass a short exam (40 questions, about 40 minutes) and registration opens instantly.</p>
+            <a href="revit3-exam.html" class="block w-full bg-gold text-black py-3 rounded-xl font-extrabold text-xs uppercase tracking-wider mb-2" data-ar="اذهب إلى الامتحان" data-en="Go to the exam">Go to the exam</a>
+            <button onclick="closeModal('revit3GateModal');openModal('revit2Modal')" class="w-full text-amber-300 text-xs font-bold py-2" data-ar="أو ابدأ بدورة ريفيت 2" data-en="Or start with Revit 2">Or start with Revit 2</button>
+        </div>
+    </div>
+
+<script>
+        function updateRevit3Info(){let e=new Date,t=e.getFullYear(),n=e.getMonth(),a=new Date(t,n,1),i=a.getDay(),r=(1-i+7)%7;a.setDate(1+r),e>a&&(n++,n>11&&(n=0,t++),a=new Date(t,n,1),i=a.getDay(),r=(1-i+7)%7,a.setDate(1+r));let d=String(a.getDate()).padStart(2,"0"),o=String(a.getMonth()+1).padStart(2,"0"),g=document.getElementById("revit3-date");g&&(g.innerText=`${d}/${o}`);let l=parseFloat(document.getElementById("revit3-price")?.innerText),u=parseFloat(document.getElementById("revit3-original")?.innerText),m=document.getElementById("revit3-discount");if(u>0&&u>l&&m){m.innerText=Math.round((u-l)/u*100)}}updateRevit3Info();
+
+        async function openRevit3Register(){
+            const user = await authReadyPromise;
+            if (!user || !auth.currentUser) {
+                window.location.href = 'login.html?redirect=' + encodeURIComponent(window.location.pathname + '?open=revit3');
+                return;
+            }
+            const data = await getCurrentStudentData();
+            closeModal('revit3Modal');
+            if (data && canRegisterRevit3(data.enrollments, data)) {
+                openBookingModal(REVIT3_COURSE, 199);
+            } else {
+                openModal('revit3GateModal');
+            }
+        }
+    </script>
+
+
 
 <!-- 4. Photoshop Rendering Modal -->
     <div id="psModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md hidden p-4">
@@ -764,6 +915,9 @@
     <script src="firebase-init.js"></script>
     <script src="course-booking.js"></script>
     <script src="booking-ui.js"></script>
+    <script>
+        (function(){ try { if (new URLSearchParams(location.search).get('open') === 'revit3') { openModal('revit3Modal'); document.getElementById('revit3')?.scrollIntoView({block:'center'}); } } catch(e){} })();
+    </script>
 
 </body>
 </html>
