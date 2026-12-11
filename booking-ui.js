@@ -159,7 +159,11 @@ async function confirmBooking(type, event) {
 
   try {
     const data = await getCurrentStudentData();
-    const prereq = checkPrerequisites(booking.courseName, data ? data.enrollments : [], cart);
+    const prereq = checkPrerequisites(booking.courseName, data ? data.enrollments : [], cart, data);
+    if (!prereq.ok && prereq.needsExam) {
+      window.location.href = 'revit3-exam.html';
+      return;
+    }
     if (!prereq.ok) {
       showBookingToast(`⚠️ You need to register for "${prereq.missing}" before "${booking.courseName}".`);
       return;
