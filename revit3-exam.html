@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="only dark">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>BIM Coordinator Entrance Exam | Workshop Center</title>
+<link rel="icon" type="image/png" href="favicon w.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<style>
+  body{color-scheme:only dark;font-family:'Inter',sans-serif;background:#0b0b0e;color:#f3f4f6;}
+  body.ar-lang{font-family:'Cairo',sans-serif;}
+  .glass-card{background:rgba(18,18,22,.75);backdrop-filter:blur(12px);border:1px solid rgba(212,175,55,.15);}
+  .gold-accent{color:#d4af37;}
+  .bg-gold{background:#d4af37;}
+  #examArea, #examArea *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .opt{transition:all .15s ease;}
+  .opt.sel{border-color:#d4af37;background:rgba(212,175,55,.12);color:#fff;}
+  .wm{position:absolute;inset:0;pointer-events:none;overflow:hidden;opacity:.06;font-size:13px;font-weight:700;line-height:3.2;transform:rotate(-18deg) scale(1.4);white-space:pre-wrap;word-break:break-all;}
+  @media print{body{display:none!important;}}
+</style>
+</head>
+<body class="min-h-screen en-lang" id="bodyEl">
+
+<header class="glass-card fixed top-0 w-full z-40 border-b border-amber-500/15 py-3 px-6 flex items-center justify-between">
+  <a href="arch-courses.html" class="flex items-center gap-3">
+    <img src="workshop.png" alt="Workshop" class="h-9 w-auto object-contain">
+  </a>
+  <button onclick="toggleLanguage()" id="lang-btn" class="glass-card text-amber-400 border border-amber-500/30 px-3 py-2 rounded-xl text-xs font-bold">
+    <i class="fa-solid fa-globe"></i> <span id="langBtnText">EN</span>
+  </button>
+</header>
+
+<main class="container mx-auto px-4 pt-24 pb-12 max-w-2xl">
+  <div id="screen" class="glass-card rounded-3xl p-6 md:p-8">
+    <p class="text-gray-400 text-sm text-center" data-ar="جاري التحميل..." data-en="Loading...">Loading...</p>
+  </div>
+</main>
+
+<script src="firebase-init.js"></script>
+<script>
+// ======================================================================
+// Revit 3 (BIM Coordinator) entrance exam
+// Data lives on the student's own doc: students/{uid}.revit3Exam
+// Question bank lives in examBanks/revit3 (uploaded from the admin page)
+// ======================================================================
+const REVIT2_COURSE = "Revit Architecture Advanced + V-Ray";
+const LOCK_DAYS = 30;
+const MAX_STRIKES = 2;          // 1st exit = warning, 2nd exit = exam stopped
+let LANG = "en";
+
+const T = {
+  title:      {en:"BIM Coordinator — Entrance Exam", ar:"BIM Coordinator — امتحان الدخول"},
+  intro:      {en:"This course is for people who already master Revit. If you haven't completed our Revit 1 & 2, pass this exam to unlock registration.", ar:"هذه الدورة لمن يتقن ريفيت مسبقاً. إذا لم تُكمل ريفيت 1 و 2 معنا، انجح بهذا الامتحان لفتح التسجيل."},
+  rules:      {en:"Exam rules", ar:"قواعد الامتحان"},
+  start:      {en:"Start the exam", ar:"ابدأ الامتحان"},
+  q:          {en:"Question", ar:"سؤال"},
+  next:       {en:"Next", ar:"التالي"},
+  finish:     {en:"Finish", ar:"إنهاء"},
+  warnTitle:  {en:"⚠️ You left the exam", ar:"⚠️ لقد غادرت الامتحان"},
+  warnBody:   {en:"Leaving the exam page is not allowed. The question you were on is counted as unanswered. This was your ONE warning — if you leave again, the exam stops and you can retake it after 30 days.", ar:"مغادرة صفحة الامتحان غير مسموحة. السؤال الذي كنت عليه احتُسب بدون إجابة. هذا هو التحذير الوحيد — إذا غادرت مرة أخرى يتوقف الامتحان ويمكنك إعادته بعد 30 يوماً."},
+  cont:       {en:"Continue the exam", ar:"متابعة الامتحان"},
+  passTitle:  {en:"🎉 Congratulations, you passed!", ar:"🎉 مبروك، لقد نجحت!"},
+  passBody:   {en:"Registration for BIM Coordinator is now open for you.", ar:"أصبح التسجيل في دورة BIM Coordinator متاحاً لك الآن."},
+  register:   {en:"Register for BIM Coordinator now", ar:"سجّل في BIM Coordinator الآن"},
+  failTitle:  {en:"You didn't pass this time", ar:"لم تنجح هذه المرة"},
+  failBody:   {en:"Take this month to sharpen your Revit skills — our Revit 1 & 2 courses are a great way to do it. You can retake the exam on:", ar:"استغلّ هذا الشهر لتقوية مهاراتك في ريفيت — دوراتنا ريفيت 1 و 2 طريقة ممتازة لذلك. يمكنك إعادة الامتحان بتاريخ:"},
+  stopTitle:  {en:"The exam was stopped", ar:"تم إيقاف الامتحان"},
+  stopBody:   {en:"You left the exam more than once. You can retake it on:", ar:"غادرت الامتحان أكثر من مرة. يمكنك إعادته بتاريخ:"},
+  lockTitle:  {en:"Next attempt available soon", ar:"المحاولة القادمة متاحة قريباً"},
+  score:      {en:"Your score", ar:"نتيجتك"},
+  browse:     {en:"Browse Revit 1 & 2 courses", ar:"تصفّح دورات ريفيت 1 و 2"},
+  noNeed:     {en:"✅ You completed Revit 2 with us — no exam needed.", ar:"✅ أنهيت ريفيت 2 معنا — لا حاجة للامتحان."},
+  notReady:   {en:"The exam isn't available right now. Please contact us on WhatsApp.", ar:"الامتحان غير متاح حالياً. تواصل معنا عبر واتساب."},
+  saving:     {en:"Saving...", ar:"جاري الحفظ..."},
+  resumed:    {en:"⚠️ You closed or reloaded the exam page. This counts as leaving the exam.", ar:"⚠️ أغلقت صفحة الامتحان أو أعدت تحميلها. هذا يُحتسب كمغادرة للامتحان."},
+};
+const R = (k) => (T[k] ? T[k][LANG] : k);
+
+let student = null, bank = null, ex = null, qmap = {};
+let timerId = null, secondsLeft = 0, examActive = false, lastStrikeAt = 0, busy = false;
+
+// ---------------- helpers ----------------
+function el(html){ document.getElementById('screen').innerHTML = html; }
+function fmtDate(iso){ const d=new Date(iso); return d.toLocaleDateString(LANG==='ar'?'ar-LB':'en-GB',{day:'numeric',month:'long',year:'numeric'}); }
+function correctIndex(q){ for(let c=0;c<4;c++){ if((q.id*13 + c*29 + 7) % 101 === q.k) return c; } return -1; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+async function save(){
+  await db.collection('students').doc(student.uid).update({ revit3Exam: ex });
+}
+
+// ---------------- boot ----------------
+auth.onAuthStateChanged(async (user) => {
+  if (!user) { location.href = 'login.html?redirect=' + encodeURIComponent(location.pathname); return; }
+  try {
+    student = await getCurrentStudentData();
+    if (!student) { location.href = 'account.html'; return; }
+    ex = student.revit3Exam || null;
+    route();
+  } catch (e) { console.error(e); el(`<p class="text-red-400 text-sm">${R('notReady')}</p>`); }
+});
+
+function completedRevit2(){
+  return (student.enrollments || []).some(en => en.courseName === REVIT2_COURSE && en.status === 'completed');
+}
+
+async function route(){
+  if (completedRevit2()) return showMessage('noNeed', '', true);
+  if (ex && ex.status === 'passed') return showPassed();
+  if (ex && ex.status === 'in_progress') return resumeAfterExit();
+  if (ex && ex.lockedUntil && new Date(ex.lockedUntil) > new Date()) {
+    return ex.status === 'terminated' ? showLocked('stopTitle','stopBody') : showLocked('failTitle','failBody');
+  }
+  showIntro();
+}
+
+// ---------------- screens ----------------
+function showIntro(){
+  // passive signal: the student opened the exam page
+  if (!ex || !ex.status || ex.status === 'viewed') {
+    const viewed = Object.assign({}, ex || {}, { status:'viewed', viewedAt:new Date().toISOString() });
+    db.collection('students').doc(student.uid).update({ revit3Exam: viewed }).catch(()=>{});
+    ex = viewed;
+  }
+  const rulesEn = ["40 questions in 3 stages that get harder: 10 basic (45 sec each), 15 intermediate (60 sec), 15 advanced (90 sec).","Real work scenarios, images, fix-the-mistake and ordering questions — no going back.","Pass mark: 70% (28 / 40).","Questions and answer order are different for every student.","Do not leave the page, switch tabs/apps or exit full screen. 1st time = warning, 2nd time = exam stops.","If you fail or the exam stops, you can retake it after 30 days."];
+  const rulesAr = ["40 سؤال على 3 مراحل تصعب تدريجياً: 10 أساسية (45 ثانية لكل سؤال)، 15 متوسطة (60 ثانية)، 15 متقدمة (90 ثانية).","أسئلة من واقع العمل، صور، اكتشف الخطأ، وترتيب الخطوات — لا يمكن الرجوع للخلف.","علامة النجاح: 70% (28 من 40).","الأسئلة وترتيب الإجابات مختلفة لكل طالب.","لا تغادر الصفحة ولا تبدّل التبويب أو التطبيق ولا تخرج من ملء الشاشة. أول مرة = تحذير، ثاني مرة = يتوقف الامتحان.","إذا لم تنجح أو توقف الامتحان، يمكنك إعادته بعد 30 يوماً."];
+  const rules = (LANG==='ar'?rulesAr:rulesEn).map(r=>`<li class="flex gap-2"><i class="fa-solid fa-circle-check gold-accent mt-0.5"></i><span>${r}</span></li>`).join('');
+  el(`
+    <div class="text-center mb-6">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-black/40 border border-amber-500/30 flex items-center justify-center p-2 mb-3"><img src="revit.png" class="w-full h-full object-contain" alt="Revit"></div>
+      <h1 class="text-xl md:text-2xl font-black text-white mb-2">${R('title')}</h1>
+      <p class="text-gray-400 text-sm">${R('intro')}</p>
+    </div>
+    <div class="bg-black/40 border border-amber-500/15 rounded-2xl p-4 mb-6">
+      <p class="text-white font-bold text-sm mb-3">${R('rules')}</p>
+      <ul class="space-y-2 text-xs text-gray-300">${rules}</ul>
+    </div>
+    <button id="startBtn" onclick="startExam()" class="w-full bg-gold text-black py-3 rounded-xl font-extrabold text-sm hover:brightness-110">${R('start')}</button>
+    <a href="arch-courses.html" class="block text-center text-xs text-gray-500 mt-4 hover:text-amber-400">${R('browse')}</a>
+  `);
+}
+
+function showMessage(titleKey, bodyHtml, withRegister){
+  el(`<div class="text-center">
+    <h2 class="text-lg font-black text-white mb-3">${R(titleKey)}</h2>
+    ${bodyHtml}
+    ${withRegister ? `<a href="arch-courses.html?open=revit3" class="inline-block mt-5 bg-gold text-black px-6 py-3 rounded-xl font-extrabold text-sm">${R('register')}</a>` : ''}
+  </div>`);
+}
+
+function scoreBox(){
+  if (!ex || ex.score == null) return '';
+  return `<div class="inline-block bg-black/40 border border-amber-500/20 rounded-2xl px-6 py-3 my-3"><p class="text-[11px] text-gray-500">${R('score')}</p><p class="text-2xl font-black gold-accent">${ex.score} / ${ex.total} <span class="text-sm text-gray-400">(${Math.round(ex.score/ex.total*100)}%)</span></p></div>`;
+}
+
+function showPassed(){
+  showMessage('passTitle', `${scoreBox()}<p class="text-gray-300 text-sm">${R('passBody')}</p>`, true);
+}
+
+function showLocked(tk, bk){
+  el(`<div class="text-center">
+    <h2 class="text-lg font-black text-white mb-2">${R(tk)}</h2>
+    ${scoreBox()}
+    <p class="text-gray-400 text-sm mb-2">${R(bk)}</p>
+    <p class="text-amber-400 font-black text-lg mb-5">${fmtDate(ex.lockedUntil)}</p>
+    <a href="arch-courses.html" class="inline-block bg-amber-500/10 border border-amber-500/30 text-amber-300 px-5 py-2.5 rounded-xl text-xs font-bold">${R('browse')}</a>
+  </div>`);
+}
+
+// ---------------- exam lifecycle ----------------
+function getStages(){
+  if (bank.stages && bank.stages.length) return bank.stages;
+  const d = bank.draw || { r1:22, r2:18 };                       // old bank format
+  return [{ key:'r1', name:'Stage 1', draw:d.r1, seconds:bank.secondsPerQuestion||60 },
+          { key:'r2', name:'Stage 2', draw:d.r2, seconds:bank.secondsPerQuestion||60 }];
+}
+function stageOf(q){ const st = getStages(); const i = st.findIndex(x => x.key === q.l); return { i, st: st[i] || st[0], n: st.length }; }
+
+async function loadBank(){
+  if (bank) return bank;
+  const doc = await db.collection('examBanks').doc('revit3').get();
+  if (!doc.exists) throw new Error('NO_BANK');
+  bank = doc.data();
+  bank.questions.forEach(q => qmap[q.id] = q);
+  return bank;
+}
+
+async function startExam(){
+  if (busy) return; busy = true;
+  enterExamMode();   // must run inside the click for the browser to allow full screen
+  const btn = document.getElementById('startBtn'); if (btn) btn.innerText = R('saving');
+  try { await loadBank(); } catch(e){ busy=false; return el(`<p class="text-red-400 text-sm text-center">${R('notReady')}</p>`); }
+
+  const pick = (lvl, n) => shuffle(bank.questions.filter(q => q.l === lvl)).slice(0, n);
+  let chosen = [];
+  getStages().forEach(st => { chosen = chosen.concat(pick(st.key, st.draw)); });   // stage 1 → 2 → 3, shuffled inside each stage
+  const prevHistory = (ex && ex.history) || [];
+
+  ex = {
+    status: 'in_progress',
+    attemptNo: prevHistory.length + 1,
+    startedAt: new Date().toISOString(),
+    bankVersion: bank.version || 1,
+    qids: chosen.map(q => q.id),
+    orders: chosen.map(() => shuffle([0,1,2,3]).join('')),   // option order shown, as a string (Firestore has no nested arrays)
+    answers: chosen.map(() => -1),                           // original option index chosen, -1 = none
+    index: 0,
+    strikes: 0,
+    exitLog: [],
+    total: chosen.length,
+    history: prevHistory,
+    viewedAt: (ex && ex.viewedAt) || null
+  };
+  await save();
+  busy = false;
+  renderQuestion();
+}
+
+async function resumeAfterExit(){
+  // The page was closed / reloaded mid-exam → counts as leaving
+  try { await loadBank(); } catch(e){ return el(`<p class="text-red-400 text-sm text-center">${R('notReady')}</p>`); }
+  const last = (ex.exitLog || []).slice(-1)[0];
+  const alreadyCounted = last && (Date.now() - new Date(last.at).getTime() < 20000);  // the same exit was just logged while the page was closing
+  if (!alreadyCounted) {
+    ex.strikes = (ex.strikes || 0) + 1;
+    ex.exitLog = (ex.exitLog || []).concat([{ at:new Date().toISOString(), type:'page_closed', q: ex.index + 1 }]);
+    ex.index = Math.min(ex.index + 1, ex.total);   // the question they were on is lost
+  }
+  if (ex.strikes >= MAX_STRIKES) return terminateExam();
+  await save();
+  if (ex.index >= ex.total) return finishExam();
+  el(`<div class="text-center">
+      <h2 class="text-lg font-black text-amber-400 mb-3">${R('warnTitle')}</h2>
+      <p class="text-gray-400 text-xs mb-2">${R('resumed')}</p>
+      <p class="text-gray-300 text-sm mb-5">${R('warnBody')}</p>
+      <button onclick="enterExamMode();renderQuestion()" class="bg-gold text-black px-6 py-3 rounded-xl font-extrabold text-sm">${R('cont')}</button>
+    </div>`);
+}
+
+function watermark(){
+  const tag = `${student.name || ''} · ${student.studentId || student.email || ''}   `;
+  return `<div class="wm">${esc(tag.repeat(60))}</div>`;
+}
+
+function renderQuestion(){
+  if (ex.index >= ex.total) return finishExam();
+  examActive = true;
+  const q = qmap[ex.qids[ex.index]];
+  const order = ex.orders[ex.index].split('').map(Number);
+  const opts = order.map((orig, i) => `
+    <button data-orig="${orig}" onclick="pickOption(this)" class="opt w-full text-left rtl:text-right bg-black/40 border border-gray-700 rounded-xl px-4 py-3 text-sm text-gray-300 hover:border-amber-500/50 flex gap-3" dir="ltr">
+      <span class="text-amber-400 font-bold">${'ABCD'[i]}</span><span>${esc(q.o[orig])}</span>
+    </button>`).join('');
+  const pct = Math.round(ex.index / ex.total * 100);
+  const sg = stageOf(q);
+  el(`
+    <div id="examArea" class="relative">
+      ${watermark()}
+      <div class="flex items-center justify-between mb-3 relative">
+        <span class="text-xs text-gray-400">${R('q')} <strong class="text-white">${ex.index+1}</strong> / ${ex.total} <span class="ml-2 rtl:mr-2 text-amber-300/80">${esc(sg.st.name || ('Stage ' + (sg.i+1)))}</span></span>
+        <span id="timer" class="text-sm font-black text-amber-400"><i class="fa-regular fa-clock"></i> <span id="secs">${sg.st.seconds || 60}</span>s</span>
+      </div>
+      <div class="w-full h-1.5 bg-black/50 rounded-full mb-5 overflow-hidden"><div class="h-full bg-gold" style="width:${pct}%"></div></div>
+      <p class="text-white font-bold text-base leading-relaxed mb-3 relative" dir="ltr">${esc(q.q)}</p>
+      ${q.img ? `<div class="bg-black/40 border border-amber-500/15 rounded-xl p-3 mb-4 relative">${q.img}</div>` : '<div class="mb-2"></div>'}
+      <div class="space-y-2 relative">${opts}</div>
+      <button id="nextBtn" onclick="submitAnswer(false)" disabled class="mt-6 w-full bg-gold text-black py-3 rounded-xl font-extrabold text-sm disabled:opacity-40 relative">${ex.index+1 === ex.total ? R('finish') : R('next')}</button>
+    </div>`);
+  startTimer(sg.st.seconds || 60);
+}
+
+let selectedOrig = -1;
+function pickOption(btn){
+  document.querySelectorAll('.opt').forEach(b => b.classList.remove('sel'));
+  btn.classList.add('sel');
+  selectedOrig = Number(btn.dataset.orig);
+  document.getElementById('nextBtn').disabled = false;
+}
+
+function startTimer(sec){
+  clearInterval(timerId);
+  secondsLeft = sec; selectedOrig = -1;
+  const s = document.getElementById('secs'); if (s) s.innerText = secondsLeft;
+  timerId = setInterval(() => {
+    secondsLeft--;
+    const s = document.getElementById('secs');
+    if (s) { s.innerText = Math.max(secondsLeft,0); if (secondsLeft <= 10) document.getElementById('timer').classList.add('text-red-400'); }
+    if (secondsLeft <= 0) submitAnswer(true);
+  }, 1000);
+}
+
+async function submitAnswer(timedOut){
+  if (busy || !examActive) return; busy = true;
+  clearInterval(timerId);
+  ex.answers[ex.index] = timedOut && selectedOrig === -1 ? -1 : selectedOrig;
+  ex.index++;
+  try { await save(); } catch(e){ console.error(e); }
+  busy = false;
+  if (ex.index >= ex.total) return finishExam();
+  renderQuestion();
+}
+
+async function finishExam(){
+  examActive = false; clearInterval(timerId); exitExamMode();
+  el(`<p class="text-gray-400 text-sm text-center">${R('saving')}</p>`);
+  let score = 0;
+  ex.qids.forEach((id, i) => { if (qmap[id] && ex.answers[i] === correctIndex(qmap[id])) score++; });
+  const passPct = bank.passPercent || 70;
+  const passed = score / ex.total * 100 >= passPct;
+  ex.score = score;
+  ex.status = passed ? 'passed' : 'failed';
+  ex.finishedAt = new Date().toISOString();
+  ex.lockedUntil = passed ? null : new Date(Date.now() + LOCK_DAYS*864e5).toISOString();
+  ex.history = (ex.history || []).concat([{ attemptNo: ex.attemptNo, status: ex.status, score, total: ex.total, at: ex.finishedAt, strikes: ex.strikes }]);
+  const upd = { revit3Exam: ex };
+  if (passed) upd.revit3ExamPassed = true;
+  await db.collection('students').doc(student.uid).update(upd);
+  if (passed) { try { await addNotification(student.uid, '🎉 You passed the BIM Coordinator entrance exam — registration is open!', 'arch-courses.html?open=revit3'); } catch(e){} }
+  passed ? showPassed() : showLocked('failTitle','failBody');
+}
+
+async function terminateExam(){
+  examActive = false; clearInterval(timerId); exitExamMode();
+  let score = 0;
+  ex.qids.forEach((id, i) => { if (qmap[id] && ex.answers[i] === correctIndex(qmap[id])) score++; });
+  ex.score = score;
+  ex.status = 'terminated';
+  ex.finishedAt = new Date().toISOString();
+  ex.lockedUntil = new Date(Date.now() + LOCK_DAYS*864e5).toISOString();
+  ex.history = (ex.history || []).concat([{ attemptNo: ex.attemptNo, status:'terminated', score, total: ex.total, at: ex.finishedAt, strikes: ex.strikes }]);
+  await save();
+  showLocked('stopTitle','stopBody');
+}
+
+// ---------------- leaving detection ----------------
+async function registerExit(type){
+  if (!examActive) return;
+  const now = Date.now();
+  if (now - lastStrikeAt < 2500) return;   // one exit can fire blur + visibility + fullscreen together
+  lastStrikeAt = now;
+  examActive = false; clearInterval(timerId);
+  ex.strikes = (ex.strikes || 0) + 1;
+  ex.exitLog = (ex.exitLog || []).concat([{ at:new Date().toISOString(), type, q: ex.index + 1 }]);
+  ex.answers[ex.index] = -1;               // the current question is lost
+  ex.index++;
+  if (ex.strikes >= MAX_STRIKES) { try { await terminateExam(); } catch(e){} return; }
+  try { await save(); } catch(e){}
+  if (ex.index >= ex.total) return finishExam();
+  el(`<div class="text-center">
+      <h2 class="text-lg font-black text-amber-400 mb-3">${R('warnTitle')}</h2>
+      <p class="text-gray-300 text-sm mb-5">${R('warnBody')}</p>
+      <button onclick="enterExamMode();renderQuestion()" class="bg-gold text-black px-6 py-3 rounded-xl font-extrabold text-sm">${R('cont')}</button>
+    </div>`);
+}
+
+let fsEntered = false;
+function enterExamMode(){
+  const d = document.documentElement;
+  if (d.requestFullscreen && window.matchMedia('(pointer:fine)').matches) {
+    d.requestFullscreen().then(()=>{ fsEntered = true; }).catch(()=>{});
+  }
+}
+function exitExamMode(){ if (document.fullscreenElement) document.exitFullscreen().catch(()=>{}); fsEntered = false; }
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) registerExit('tab_hidden'); });
+window.addEventListener('blur', () => registerExit('window_blur'));
+document.addEventListener('fullscreenchange', () => { if (fsEntered && !document.fullscreenElement) { fsEntered = false; registerExit('left_fullscreen'); } });
+['copy','cut','paste','contextmenu','dragstart','selectstart'].forEach(evt =>
+  document.addEventListener(evt, e => { if (examActive) e.preventDefault(); }));
+document.addEventListener('keydown', e => {
+  if (!examActive) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && ['c','p','s','u','a','f'].includes(k)) e.preventDefault();
+  if (k === 'printscreen' || k === 'f12') e.preventDefault();
+});
+window.addEventListener('beforeunload', e => { if (examActive) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------------- language ----------------
+function applyLang(lang){
+  LANG = lang;
+  const root = document.getElementById('htmlRoot'), body = document.getElementById('bodyEl');
+  root.setAttribute('dir', lang==='ar'?'rtl':'ltr'); root.setAttribute('lang', lang);
+  body.classList.toggle('ar-lang', lang==='ar'); body.classList.toggle('en-lang', lang!=='ar');
+  document.getElementById('langBtnText').innerText = lang.toUpperCase();
+  document.querySelectorAll('[data-'+lang+']').forEach(n => n.innerText = n.getAttribute('data-'+lang));
+  try { localStorage.setItem('sketchy_lang', lang); } catch(e){}
+}
+function toggleLanguage(){
+  if (examActive) return;            // no re-rendering in the middle of a question
+  applyLang(LANG==='ar'?'en':'ar');
+  if (student && (!ex || ex.status !== 'in_progress')) route();
+}
+(function(){ let l='en'; try{ l = localStorage.getItem('sketchy_lang') || 'en'; }catch(e){} applyLang(l==='ar'?'ar':'en'); })();
+</script>
+</body>
+</html>
