@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>BIM Coordinator Exam — Admin</title>
+<link rel="icon" type="image/png" href="favicon w.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<style>
+  body{color-scheme:dark;font-family:'Tajawal',sans-serif;background:#08080a;color:#e0e6ed;}
+  .gold-accent{color:#d4af37;}
+  .bg-gold{background:linear-gradient(135deg,#d4af37 0%,#aa7c11 100%);}
+  .glass-card{background:rgba(18,18,22,.65);backdrop-filter:blur(16px);border:1px solid rgba(212,175,55,.15);}
+  .tab.on{background:rgba(212,175,55,.15);border-color:#d4af37;color:#fff;}
+</style>
+</head>
+<body class="min-h-screen px-4 md:px-6 py-10 max-w-6xl mx-auto">
+
+<div class="flex items-center justify-between mb-8 flex-wrap gap-4">
+  <div>
+    <h1 class="text-2xl md:text-3xl font-black text-white">📝 امتحان دخول BIM Coordinator</h1>
+    <p class="text-gray-400 text-xs mt-1">BIM Coordinator — مين عمل الامتحان، النتائج، والقفل لمدة شهر</p>
+  </div>
+  <a href="sc-team-dashboard.html" class="text-xs font-bold gold-accent border border-amber-500/30 px-4 py-2 rounded-xl hover:bg-amber-500/10 flex items-center gap-2">
+    <i class="fa-solid fa-arrow-right"></i> رجوع للوحة التحكم
+  </a>
+</div>
+
+<!-- Stats -->
+<div class="grid grid-cols-2 md:grid-cols-6 gap-3 mb-6" id="stats"></div>
+
+<!-- Question bank -->
+<div class="glass-card rounded-2xl p-5 mb-6">
+  <p class="text-white font-bold text-sm mb-1">📚 بنك الأسئلة</p>
+  <p id="bankStatus" class="text-gray-400 text-xs mb-3">جاري التحقق...</p>
+  <label class="inline-flex items-center gap-2 bg-gold text-black font-bold px-5 py-2.5 rounded-xl text-xs cursor-pointer">
+    <i class="fa-solid fa-upload"></i> رفع / تحديث ملف الأسئلة (bim-coordinator-question-bank.json)
+    <input type="file" accept=".json,application/json" class="hidden" onchange="uploadBank(this)">
+  </label>
+  <p class="text-gray-500 text-[11px] mt-2">الملف ما بينحط على GitHub — بينرفع من هون بس، لحتى ما حدا يشوف الأجوبة.</p>
+</div>
+
+<!-- Filters -->
+<div class="flex gap-2 flex-wrap mb-4" id="tabs"></div>
+<input id="search" oninput="render()" placeholder="🔍 بحث بالاسم، الرقم، الإيميل..." class="w-full rounded-xl px-4 py-3 text-sm text-white bg-black/40 border border-amber-500/25 mb-4">
+
+<div id="list" class="space-y-3"><p class="text-gray-500 text-sm">جاري التحميل...</p></div>
+
+<!-- Details modal -->
+<div id="detailModal" class="hidden fixed inset-0 bg-black/80 z-[60] flex items-center justify-center p-4">
+  <div class="glass-card bg-[#121216] border border-amber-500/40 rounded-3xl p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto relative">
+    <button onclick="document.getElementById('detailModal').classList.add('hidden')" class="absolute top-4 left-4 text-gray-400 hover:text-white text-xl"><i class="fa-solid fa-xmark"></i></button>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<script src="firebase-init.js"></script>
+<script>
+requireAdmin();
+
+const STATUS = {
+  passed:      { t:'ناجح',          c:'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' },
+  failed:      { t:'راسب',          c:'bg-red-500/15 text-red-300 border-red-500/30' },
+  terminated:  { t:'توقّف (غادر)',   c:'bg-orange-500/15 text-orange-300 border-orange-500/30' },
+  in_progress: { t:'عم يقدّم هلّق',  c:'bg-blue-500/15 text-blue-300 border-blue-500/30' },
+  viewed:      { t:'فتح الصفحة وما بلّش', c:'bg-gray-500/15 text-gray-300 border-gray-500/30' },
+  reset:       { t:'مفتوح لإعادة',   c:'bg-amber-500/15 text-amber-300 border-amber-500/30' },
+};
+let students = [], bank = null, qmap = {}, filter = 'all';
+
+function fmt(iso){ if(!iso) return '—'; const d=new Date(iso); return d.toLocaleDateString('en-GB') + ' ' + d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}); }
+function esc(s){ return String(s ?? '').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function correctIndex(q){ for(let c=0;c<4;c++){ if((q.id*13 + c*29 + 7) % 101 === q.k) return c; } return -1; }
+
+auth.onAuthStateChanged(async (u) => {
+  if (!u || u.email !== ADMIN_EMAIL) return;
+  await loadBank();
+  await load();
+});
+
+async function loadBank(){
+  try {
+    const d = await db.collection('examBanks').doc('revit3').get();
+    if (d.exists) {
+      bank = d.data(); qmap = {}; bank.questions.forEach(q => qmap[q.id] = q);
+      const st = bank.stages || [];
+      const parts = st.map(x => `${x.name}: ${bank.questions.filter(q=>q.l===x.key).length} سؤال، بيسحب ${x.draw}، ${x.seconds} ثانية`).join(' · ');
+      document.getElementById('bankStatus').innerHTML = `✅ البنك مرفوع: <b class="text-white">${bank.questions.length}</b> سؤال — ${parts} — النجاح ${bank.passPercent}%. نسخة ${bank.version}.`;
+    } else {
+      document.getElementById('bankStatus').innerHTML = '<span class="text-red-400 font-bold">⚠️ البنك مش مرفوع بعد — الامتحان ما رح يشتغل للطلاب قبل ما ترفعه.</span>';
+    }
+  } catch (e) {
+    document.getElementById('bankStatus').innerHTML = '<span class="text-red-400 font-bold">⚠️ ما قدرت إقرأ البنك — تأكد إنك ضفت قاعدة examBanks بـ Firestore Rules.</span>';
+  }
+}
+
+async function uploadBank(input){
+  const f = input.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!Array.isArray(data.questions) || data.questions.length < 40) throw new Error('الملف مش صحيح');
+    await db.collection('examBanks').doc('revit3').set(data);
+    alert('✅ تم رفع ' + data.questions.length + ' سؤال');
+    await loadBank(); render();
+  } catch (e) { alert('❌ فشل الرفع: ' + e.message); }
+  input.value = '';
+}
+
+async function load(){
+  const all = await getAllStudents(true);
+  students = all.filter(s => s.revit3Exam && s.revit3Exam.status);
+  render();
+}
+
+function counts(){
+  const c = { all: students.length };
+  Object.keys(STATUS).forEach(k => c[k] = students.filter(s => s.revit3Exam.status === k).length);
+  return c;
+}
+
+function render(){
+  const c = counts();
+  document.getElementById('stats').innerHTML = [
+    ['all','الكل','gold-accent'],['passed','ناجح','text-emerald-400'],['failed','راسب','text-red-400'],
+    ['terminated','توقّف','text-orange-400'],['in_progress','عم يقدّم','text-blue-400'],['viewed','ما بلّش','text-gray-300']
+  ].map(([k,t,cl]) => `<div class="glass-card rounded-2xl p-4 text-center"><p class="text-2xl font-black ${cl}">${c[k]||0}</p><p class="text-gray-400 text-[11px] mt-1">${t}</p></div>`).join('');
+
+  document.getElementById('tabs').innerHTML = [['all','الكل'],['passed','ناجح'],['failed','راسب'],['terminated','توقّف'],['in_progress','عم يقدّم'],['viewed','ما بلّش'],['reset','مفتوح لإعادة']]
+    .map(([k,t]) => `<button onclick="filter='${k}';render()" class="tab ${filter===k?'on':''} text-xs font-bold border border-gray-700 text-gray-400 px-4 py-2 rounded-xl">${t} (${c[k]||0})</button>`).join('');
+
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const rows = students
+    .filter(s => filter === 'all' || s.revit3Exam.status === filter)
+    .filter(s => !q || [s.name, s.studentId, s.email, s.phone].join(' ').toLowerCase().includes(q))
+    .sort((a,b) => (b.revit3Exam.finishedAt || b.revit3Exam.startedAt || b.revit3Exam.viewedAt || '').localeCompare(a.revit3Exam.finishedAt || a.revit3Exam.startedAt || a.revit3Exam.viewedAt || ''));
+
+  if (!rows.length) { document.getElementById('list').innerHTML = '<p class="text-gray-500 text-sm">ما في حدا هون.</p>'; return; }
+
+  document.getElementById('list').innerHTML = rows.map(s => {
+    const e = s.revit3Exam, st = STATUS[e.status] || { t:e.status, c:'' };
+    const locked = e.lockedUntil && new Date(e.lockedUntil) > new Date();
+    const phone = (s.phone || '').replace(/[^0-9]/g,'');
+    return `<div class="glass-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-[200px]">
+        <p class="text-white font-bold text-sm">${esc(s.name)} <span class="text-gray-500 text-xs font-normal">${esc(s.studentId)}</span></p>
+        <p class="text-gray-400 text-[11px]">${esc(s.email)} ${s.specialization ? '· ' + esc(s.specialization) : ''}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-[11px]">
+        <span class="border px-2.5 py-1 rounded-lg font-bold ${st.c}">${st.t}</span>
+        ${e.score != null ? `<span class="text-white font-bold">${e.score}/${e.total} (${Math.round(e.score/e.total*100)}%)</span>` : ''}
+        ${e.attemptNo ? `<span class="text-gray-400">محاولة ${e.attemptNo}</span>` : ''}
+        ${e.strikes ? `<span class="text-orange-300">غادر ${e.strikes}×</span>` : ''}
+        <span class="text-gray-500">${fmt(e.finishedAt || e.startedAt || e.viewedAt)}</span>
+        ${locked ? `<span class="text-red-300">🔒 لـ ${new Date(e.lockedUntil).toLocaleDateString('en-GB')}</span>` : ''}
+      </div>
+      <div class="flex gap-2 flex-wrap">
+        ${e.qids ? `<button onclick="showDetails('${s.uid}')" class="text-xs font-bold text-amber-300 border border-amber-500/30 px-3 py-1.5 rounded-lg">التفاصيل</button>` : ''}
+        ${phone ? `<a target="_blank" href="https://wa.me/${phone}" class="text-xs font-bold text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-lg"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
+        ${locked ? `<button onclick="unlock('${s.uid}')" class="text-xs font-bold text-blue-300 border border-blue-500/30 px-3 py-1.5 rounded-lg">فتح القفل</button>` : ''}
+        ${s.revit3ExamPassed ? `<button onclick="revoke('${s.uid}')" class="text-xs font-bold text-red-300 border border-red-500/30 px-3 py-1.5 rounded-lg">إلغاء النجاح</button>`
+                             : `<button onclick="approve('${s.uid}')" class="text-xs font-bold text-emerald-300 border border-emerald-500/30 px-3 py-1.5 rounded-lg">قبول يدوي</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function showDetails(uid){
+  const s = students.find(x => x.uid === uid), e = s.revit3Exam;
+  const exits = (e.exitLog || []).map(x => `<li>${fmt(x.at)} — ${({tab_hidden:'بدّل التاب/التطبيق',window_blur:'ترك نافذة الامتحان',left_fullscreen:'طلع من ملء الشاشة',page_closed:'سكّر/عمل refresh للصفحة'})[x.type] || x.type} (سؤال ${x.q})</li>`).join('') || '<li>ولا مرة</li>';
+  const hist = (e.history || []).map(h => `<li>محاولة ${h.attemptNo}: ${(STATUS[h.status]||{}).t || h.status} — ${h.score}/${h.total} — ${fmt(h.at)}</li>`).join('') || '<li>—</li>';
+  const qs = (e.qids || []).map((id, i) => {
+    const q = qmap[id]; if (!q) return '';
+    const ci = correctIndex(q), a = e.answers[i];
+    const ok = a === ci, none = a === -1 || a == null;
+    const pending = e.status === 'in_progress' && i >= e.index;
+    return `<div class="border ${pending ? 'border-gray-700' : ok ? 'border-emerald-500/30' : 'border-red-500/30'} rounded-xl p-3" dir="ltr">
+      <p class="text-xs text-white mb-1"><b>${i+1}.</b> <span class="text-gray-500">[${({s1:'Stage 1',s2:'Stage 2',s3:'Stage 3',r1:'Revit 1',r2:'Revit 2'})[q.l] || q.l}]</span> ${esc(q.q)}</p>
+      <p class="text-[11px] ${pending ? 'text-gray-500' : ok ? 'text-emerald-400' : 'text-red-400'}">${pending ? '— not reached yet' : none ? '✗ No answer' : (ok ? '✓ ' : '✗ ') + esc(q.o[a])}</p>
+      ${!ok && !pending ? `<p class="text-[11px] text-emerald-400/80">Correct: ${esc(q.o[ci])}</p>` : ''}
+    </div>`;
+  }).join('');
+  document.getElementById('detailBody').innerHTML = `
+    <h3 class="text-white font-black text-lg mb-1">${esc(s.name)}</h3>
+    <p class="text-gray-400 text-xs mb-4">${esc(s.studentId)} · ${esc(s.email)} · ${esc(s.phone)}</p>
+    <div class="grid md:grid-cols-2 gap-4 mb-4 text-xs text-gray-300">
+      <div><p class="text-amber-300 font-bold mb-1">مرّات المغادرة</p><ul class="space-y-1">${exits}</ul></div>
+      <div><p class="text-amber-300 font-bold mb-1">كل المحاولات</p><ul class="space-y-1">${hist}</ul></div>
+    </div>
+    <div class="space-y-2">${qs || '<p class="text-gray-500 text-xs">ارفع بنك الأسئلة لتشوف الأجوبة.</p>'}</div>`;
+  document.getElementById('detailModal').classList.remove('hidden');
+}
+
+async function unlock(uid){
+  if (!confirm('تفتح القفل وتخلّيه يعيد الامتحان هلّق؟')) return;
+  const s = students.find(x => x.uid === uid);
+  const e = Object.assign({}, s.revit3Exam, { status:'reset', lockedUntil:null });
+  await db.collection('students').doc(uid).update({ revit3Exam: e });
+  s.revit3Exam = e; render();
+}
+
+async function approve(uid){
+  if (!confirm('تقبله بـ BIM Coordinator بدون امتحان (أو رغم النتيجة)؟')) return;
+  const s = students.find(x => x.uid === uid);
+  const e = Object.assign({}, s.revit3Exam, { status:'passed', lockedUntil:null, approvedManually:true });
+  await db.collection('students').doc(uid).update({ revit3Exam: e, revit3ExamPassed: true });
+  try { await addNotification(uid, '🎉 You can now register for BIM Coordinator!', 'arch-courses.html?open=revit3'); } catch(err){}
+  s.revit3Exam = e; s.revit3ExamPassed = true; render();
+}
+
+async function revoke(uid){
+  if (!confirm('تلغي النجاح؟ ما رح يقدر يسجّل BIM Coordinator.')) return;
+  const s = students.find(x => x.uid === uid);
+  const e = Object.assign({}, s.revit3Exam, { status:'reset' });
+  await db.collection('students').doc(uid).update({ revit3Exam: e, revit3ExamPassed: false });
+  s.revit3Exam = e; s.revit3ExamPassed = false; render();
+}
+</script>
+</body>
+</html>
