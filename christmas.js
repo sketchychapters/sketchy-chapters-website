@@ -4,7 +4,7 @@
   var now = new Date(), m = now.getMonth(), d = now.getDate();
   var inSeason = (m === 11) || (m === 0 && d <= 7);
   // Pages that never get decorations (exam + team/admin pages). Add a page name here to exclude it.
-  var EXCLUDE = ['arch-courses.html', 'workshop.html', 'revit3-exam.html', 'revit3-exam-admin.html', 'sc-team-dashboard.html', 'sc-team-login.html',
+  var EXCLUDE = ['revit3-exam.html', 'revit3-exam-admin.html', 'sc-team-dashboard.html', 'sc-team-login.html',
                  'scdc-leads-dashboard.html', 'course-roster.html', 'certificates-list.html', 'email-test.html'];
   var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (EXCLUDE.indexOf(page) !== -1) return;
