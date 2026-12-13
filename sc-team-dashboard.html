@@ -129,6 +129,15 @@
   <button onclick="openLegacyCertModal()" class="bg-gold text-black font-bold px-5 py-2.5 rounded-xl text-xs" data-ar="إضافة شهادة قديمة" data-en="Add Legacy Certificate">إضافة شهادة قديمة</button>
 </div>
 
+<!-- Certificate designer -->
+<a href="certificate-designer.html" class="glass-card rounded-2xl p-5 mb-6 flex items-center justify-between hover:bg-amber-500/5">
+  <div>
+    <p class="text-white font-bold text-sm mb-1" data-ar="🎨 تصميم الشهادة" data-en="🎨 Certificate Design">🎨 تصميم الشهادة</p>
+    <p class="text-gray-400 text-xs" data-ar="حدّد أماكن الاسم والتاريخ ورمز التحقق واللوجو على الشهادة، لتصدر كل الشهادات تلقائياً بهذا الشكل." data-en="Set where the name, date, QR and logo go, so every certificate is generated automatically.">حدّد أماكن الاسم والتاريخ ورمز التحقق واللوجو على الشهادة، لتصدر كل الشهادات تلقائياً بهذا الشكل.</p>
+  </div>
+  <i class="fa-solid fa-arrow-left gold-accent"></i>
+</a>
+
 <!-- All certificates, across every student — opens its own page -->
 <a href="certificates-list.html" class="glass-card rounded-2xl p-5 mb-6 flex items-center justify-between hover:bg-amber-500/5">
   <div>
@@ -232,8 +241,8 @@
     <label class="text-xs text-gray-400 block mb-1" data-ar="اسم الدورة" data-en="Course Name">Course Name</label>
     <input id="certCourseName" type="text" placeholder="e.g. Revit Architecture" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
 
-    <label class="text-xs text-gray-400 block mb-1" data-ar="رابط الشهادة (جوجل درايف، إلخ)" data-en="Certificate Link (Google Drive, etc.)">Certificate Link (Google Drive, etc.)</label>
-    <input id="certUrl" type="url" placeholder="https://drive.google.com/..." class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
+    <label class="text-xs text-gray-400 block mb-1" data-ar="رابط الشهادة (اتركه فارغاً لتُصدر الشهادة تلقائياً من التصميم)" data-en="Certificate Link (leave empty to generate it automatically)">Certificate Link (leave empty to generate it automatically)</label>
+    <input id="certUrl" type="url" placeholder="اتركه فارغاً = شهادة تلقائية" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
 
     <label class="text-xs text-gray-400 block mb-1" data-ar="المصدر / الفرع" data-en="Source / Branch">Source / Branch</label>
     <input id="certSource" type="text" placeholder="Sketchy Chapters" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-6">
@@ -487,6 +496,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="js/legacy-certificates.js"></script>
 <script src="js/certificates.js"></script>
+<script src="js/certificate-maker.js"></script>
 <script>
 requireAdmin();
 
@@ -1205,7 +1215,9 @@ function renderStudents() {
           const downloadCount = cert.downloadCount || 0;
 
           let downloadStatusHtml;
-          if (downloadCount >= 2) {
+          if (!cert.url) {
+            downloadStatusHtml = `<span class="text-emerald-300 text-[10px] font-bold block mt-0.5"><i class="fa-solid fa-file-pdf"></i> ${isAr ? 'شهادة تلقائية — الطالب يحمّلها متى شاء' : 'Auto certificate — student can download anytime'}</span>`;
+          } else if (downloadCount >= 2) {
             downloadStatusHtml = `<span class="text-red-400 text-[10px] font-bold block mt-0.5"><i class="fa-solid fa-eye-slash"></i> ${isAr ? 'مخفية عن الطالب (٢/٢ تحميلات مستخدمة)' : 'Hidden from student (2/2 downloads used)'}</span>`;
           } else if (downloadCount === 1) {
             downloadStatusHtml = `<span class="text-amber-300 text-[10px] font-bold block mt-0.5"><i class="fa-solid fa-download"></i> ${isAr ? '١/٢ تحميلات مستخدمة' : '1/2 downloads used'}</span>`;
@@ -1230,6 +1242,8 @@ function renderStudents() {
             </div>
             <div class="flex gap-1.5 shrink-0 flex-wrap justify-end">
               ${resetBtnHtml}
+              <button onclick="adminDownloadCertificatePDF('${s.uid}', '${certCourseNameSafe}')"
+                class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300">📄 PDF</button>
               <button onclick="generateCertificateQR('${s.uid}', '${(s.name || '').replace(/'/g, "")}', '${certCourseNameSafe}')"
                 class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300">🔗 QR</button>
               <button onclick="openCertModal('${s.uid}', '${(s.name || '').replace(/'/g, "")}', '${cid}', '${certCourseNameSafe}', '${certUrlSafe}', '${(cert.source || '').replace(/'/g, "")}')"
@@ -1480,7 +1494,30 @@ async function deletePointsLogClick(uid, entryId) {
 async function toggleEnrollmentStatus(uid, enrollmentId, newStatus) {
   await markEnrollmentStatus(uid, enrollmentId, newStatus);
   allStudents = await getAllStudents();
+  if (newStatus === 'completed') {
+    const st = allStudents.find(x => x.uid === uid);
+    const en = st && (st.enrollments || []).find(e => (e.id || e.date) === enrollmentId);
+    if (en) { await autoIssueCertificateOnCompletion(uid, en.courseName); allStudents = await getAllStudents(); }
+  }
   renderStudents();
+}
+
+// 🎓 عند تعليم الدورة "مكتملة": تُضاف الشهادة تلقائياً لحساب الطالب (تُصدر PDF من تصميم الشهادة)
+async function autoIssueCertificateOnCompletion(uid, courseName) {
+  try {
+    const snap = await db.collection('students').doc(uid).get();
+    const d = snap.data() || {};
+    const norm = v => (v || '').trim().toLowerCase();
+    const has = (d.certificates || []).some(c => norm(c.courseName) === norm(courseName));
+    if (!has) await addCertificateToStudent(uid, { courseName, url: '', source: 'Sketchy Chapters' });
+    if (typeof issueCertificateSilently === 'function') {
+      await issueCertificateSilently(uid, d.name || '', courseName);
+      await applyEndDateToIssuedCertificate(uid, courseName);
+      if (typeof loadCertificateCodeMap === 'function') await loadCertificateCodeMap();
+    }
+  } catch (e) {
+    console.error('autoIssueCertificateOnCompletion error:', e);
+  }
 }
 
 async function approveEnrollmentClick(uid, enrollmentId) {
@@ -1690,6 +1727,7 @@ async function submitAddEnrollment() {
 
   closeEnrollModal();
   allStudents = await getAllStudents();
+  if (status === 'completed') { await autoIssueCertificateOnCompletion(activeStudentUid, courseName); allStudents = await getAllStudents(); }
   computeStats();
   renderStudents();
   // ملاحظة: لم يعد يُولَّد رمز تحقق للشهادة تلقائياً هنا — يقتصر هذا القسم على تسجيل حالة الدورة "مكتملة".
@@ -1766,11 +1804,27 @@ function closeCertModal() {
   document.getElementById('certModal').classList.remove('flex');
 }
 
+// 📄 إصدار الشهادة PDF تلقائياً من التصميم (certificate-designer.html)
+async function adminDownloadCertificatePDF(uid, courseName) {
+  const s = allStudents.find(x => x.uid === uid);
+  if (!s) return;
+  try {
+    const code = await getOrCreateCertificateCode(uid, s.name || '', courseName);
+    let date = null;
+    try { const d = await db.collection('certificates').doc(code).get(); if (d.exists) date = d.data().completionDate; } catch (e) {}
+    await CertMaker.downloadPDF({ name: s.name || '', course: courseName, date: date || new Date().toISOString().slice(0, 10), certId: code });
+    renderStudents();
+  } catch (e) {
+    console.error('certificate PDF error:', e);
+    await customAlert(currentLang === 'ar' ? 'تعذّر إنشاء الشهادة. تأكد من رفع ملف certificate-template.png.' : 'Could not create the certificate. Make sure certificate-template.png is uploaded.');
+  }
+}
+
 async function submitAddCertificate() {
   const courseName = document.getElementById('certCourseName').value.trim();
   const url = document.getElementById('certUrl').value.trim();
   const source = document.getElementById('certSource').value.trim() || 'Sketchy Chapters';
-  if (!courseName || !url) { await customAlert(currentLang === 'ar' ? 'يرجى تعبئة الحقلين.' : 'Please fill in both fields.'); return; }
+  if (!courseName) { await customAlert(currentLang === 'ar' ? 'يرجى كتابة اسم الدورة.' : 'Please enter the course name.'); return; }
 
   const isNewCertificate = !activeCertId;
   const targetStudentUid = activeStudentUid;

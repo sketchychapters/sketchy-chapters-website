@@ -266,6 +266,7 @@
 
 <script src="firebase-init.js"></script>
 <script src="booking-ui.js"></script>
+<script src="js/certificate-maker.js"></script>
 <script>
 requireLogin();
 let currentLang = "en";
@@ -473,7 +474,15 @@ function certificateCardHtml(cert, code) {
   const safeUrl = (cert.url || "#").replace(/'/g, "\\'");
 
   let statusHtml, actionHtml;
-  if (!exhausted) {
+  if (!cert.url) {
+    // شهادة تُصدر تلقائياً من التصميم: تُحمَّل فوراً وفي أي وقت
+    statusHtml = `<p class="text-emerald-400/80 text-[10px] mt-1">${isAr ? "جاهزة للتحميل بصيغة PDF" : "Ready to download as PDF"}</p>`;
+    actionHtml = `
+      <button onclick="downloadCertificateSecure('${safeCourseName}', '')" class="bg-gold text-black text-xs font-bold px-4 py-2 rounded-xl shrink-0">
+        <i class="fa-solid fa-download"></i>
+        <span data-ar="تحميل" data-en="Download">Download</span>
+      </button>`;
+  } else if (!exhausted) {
     const remaining = MAX_CERT_DOWNLOADS - downloadCount;
     statusHtml = `<p class="text-amber-300/70 text-[10px] mt-1">${isAr ? `متبقي ${remaining} تحميل${remaining !== 1 ? "ات" : ""}` : `${remaining} download${remaining !== 1 ? "s" : ""} remaining`}</p>`;
     actionHtml = `
@@ -525,9 +534,29 @@ function renderCertificates(certificates) {
   listEl.innerHTML = list.slice().reverse().map(c => certificateCardHtml(c, cachedCodeMap[c.courseName] || null)).join("");
 }
 
+// إذا لم يكن للشهادة رابط، تُصدر تلقائياً من تصميم الشهادة (PDF)
+async function deliverCertificate(courseName, url, studentName) {
+  if (url && url !== "#") { window.open(url, "_blank"); return; }
+  const code = cachedCodeMap[courseName] || "";
+  let date = null;
+  if (code) { try { const d = await db.collection("certificates").doc(code).get(); if (d.exists) date = d.data().completionDate; } catch (e) {} }
+  await CertMaker.downloadPDF({ name: studentName || "", course: courseName, date: date, certId: code });
+}
+
 async function downloadCertificateSecure(courseName, url) {
   const user = auth.currentUser;
   if (!user) return;
+
+  if (!url || url === "#") {
+    try {
+      const snap = await db.collection("students").doc(user.uid).get();
+      await deliverCertificate(courseName, "", (snap.data() || {}).name || "");
+    } catch (e) {
+      console.error("certificate PDF error:", e);
+      alert(document.documentElement.getAttribute("lang") === "ar" ? "تعذّر تحميل الشهادة، يرجى المحاولة مرة أخرى." : "Could not download the certificate. Please try again.");
+    }
+    return;
+  }
 
   try {
     const docRef = db.collection("students").doc(user.uid);
@@ -536,7 +565,7 @@ async function downloadCertificateSecure(courseName, url) {
     const certs = data.certificates || [];
     const idx = certs.findIndex(c => c.courseName === courseName);
     if (idx === -1) {
-      window.open(url, "_blank");
+      await deliverCertificate(courseName, url, (typeof data !== "undefined" && data && data.name) || (auth.currentUser && auth.currentUser.displayName) || "");
       return;
     }
 
@@ -549,11 +578,11 @@ async function downloadCertificateSecure(courseName, url) {
     certs[idx].downloadCount = currentCount + 1;
     await docRef.update({ certificates: certs });
 
-    window.open(url, "_blank");
+    await deliverCertificate(courseName, url, (typeof data !== "undefined" && data && data.name) || (auth.currentUser && auth.currentUser.displayName) || "");
     renderCertificates(certs);
   } catch (err) {
     console.error("Certificate download tracking error:", err);
-    window.open(url, "_blank");
+    await deliverCertificate(courseName, url, (typeof data !== "undefined" && data && data.name) || (auth.currentUser && auth.currentUser.displayName) || "");
   }
 }
 
