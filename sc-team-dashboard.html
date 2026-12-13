@@ -1505,9 +1505,15 @@ async function toggleEnrollmentStatus(uid, enrollmentId, newStatus) {
 // 🎓 عند تعليم الدورة "مكتملة": تُضاف الشهادة تلقائياً لحساب الطالب (تُصدر PDF من تصميم الشهادة)
 async function autoIssueCertificateOnCompletion(uid, courseName) {
   try {
+    const norm = v => (v || '').trim().toLowerCase();
+    // courses unticked in "تصميم الشهادة" don't get a certificate
+    try {
+      const t = await db.collection('certTemplates').doc('default').get();
+      const noCert = (t.exists && t.data().noCertificate) || [];
+      if (noCert.map(norm).includes(norm(courseName))) return;
+    } catch (e) {}
     const snap = await db.collection('students').doc(uid).get();
     const d = snap.data() || {};
-    const norm = v => (v || '').trim().toLowerCase();
     const has = (d.certificates || []).some(c => norm(c.courseName) === norm(courseName));
     if (!has) await addCertificateToStudent(uid, { courseName, url: '', source: 'Sketchy Chapters' });
     if (typeof issueCertificateSilently === 'function') {
