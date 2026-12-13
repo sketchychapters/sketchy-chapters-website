@@ -1809,6 +1809,7 @@ async function adminDownloadCertificatePDF(uid, courseName) {
   const s = allStudents.find(x => x.uid === uid);
   if (!s) return;
   try {
+    if (CertMaker.hasArabic(s.name) && !(await customConfirm(currentLang === 'ar' ? `اسم الطالب "${s.name}" مكتوب بالعربي، والشهادة بالإنكليزي فقد يظهر بخط مختلف. يُفضّل تعديل الاسم بالإنكليزي أولاً. هل تريد المتابعة؟` : `The student's name "${s.name}" is in Arabic; it may show in a different font. Better to change it to English first. Continue anyway?`))) return;
     const code = await getOrCreateCertificateCode(uid, s.name || '', courseName);
     let date = null;
     try { const d = await db.collection('certificates').doc(code).get(); if (d.exists) date = d.data().completionDate; } catch (e) {}
