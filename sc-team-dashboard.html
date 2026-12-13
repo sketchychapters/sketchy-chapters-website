@@ -404,11 +404,8 @@
     <label class="text-xs text-gray-400 block mb-1" data-ar="السعر النهائي ($)" data-en="Final Price ($)">Final Price ($)</label>
     <input id="editEnrollPrice" type="number" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
 
-    <label class="text-xs text-gray-400 block mb-1" data-ar="تاريخ التسجيل" data-en="Registration Date">Registration Date</label>
+    <label class="text-xs text-gray-400 block mb-1">Registration Date</label>
     <input id="editEnrollDate" type="date" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
-
-    <label class="text-xs text-gray-400 block mb-1" data-ar="تاريخ بدء الدورة" data-en="Course Start Date">Course Start Date</label>
-    <input id="editEnrollStartDate" type="date" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
 
     <label class="text-xs text-gray-400 block mb-1" data-ar="تاريخ انتهاء الدورة" data-en="Course End Date">Course End Date</label>
     <input id="editEnrollEndDate" type="date" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
@@ -1148,7 +1145,7 @@ function renderStudents() {
             actionsHtml = `<span class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400">✓ ${isAr ? 'مكتملة' : 'Completed'}</span>`;
           }
           actionsHtml += `
-              <button onclick="openEditEnrollmentModal('${s.uid}', '${eid}', '${enCourseNameSafe}', '${en.type}', ${en.finalPrice}, '${(en.date || '').slice(0, 10)}', '${en.endDate || ''}', '${(en.batchOverride || '').replace(/'/g, "")}', '${(en.startDate || '').slice(0, 10)}')"
+              <button onclick="openEditEnrollmentModal('${s.uid}', '${eid}', '${enCourseNameSafe}', '${en.type}', ${en.finalPrice}, '${(en.date || '').slice(0, 10)}', '${en.endDate || ''}', '${(en.batchOverride || '').replace(/'/g, "")}')"
                 class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300">✏️</button>
               <button onclick="openScheduleModal('${s.uid}', '${eid}', '${enCourseNameSafe}', '${en.startDate || ''}', '${en.endDate || ''}')"
                 class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-teal-500/20 text-teal-300">📅${(en.startDate || en.endDate) ? ' •' : ''}</button>
@@ -1604,7 +1601,7 @@ async function submitSchedule() {
   }
 }
 
-function openEditEnrollmentModal(uid, enrollmentId, courseName, type, finalPrice, date, endDate, batchOverride, startDate) {
+function openEditEnrollmentModal(uid, enrollmentId, courseName, type, finalPrice, date, endDate, batchOverride) {
   activeStudentUid = uid;
   activeEnrollmentId = enrollmentId;
   document.getElementById('editEnrollCourseName').value = courseName;
@@ -1612,8 +1609,7 @@ function openEditEnrollmentModal(uid, enrollmentId, courseName, type, finalPrice
   document.getElementById('editEnrollPrice').value = finalPrice;
   document.getElementById('editEnrollDate').value = date || '';
   document.getElementById('editEnrollEndDate').value = endDate || '';
-  document.getElementById('editEnrollStartDate').value = startDate || '';
-  const autoCalculated = calculateBatchNumber(startDate || date) || '';
+  const autoCalculated = calculateBatchNumber(date) || '';
   document.getElementById('editEnrollBatch').value = batchOverride || autoCalculated;
   document.getElementById('editEnrollmentModal').classList.remove('hidden');
   document.getElementById('editEnrollmentModal').classList.add('flex');
@@ -1631,12 +1627,11 @@ async function submitEditEnrollment() {
   const finalPrice = parseFloat(document.getElementById('editEnrollPrice').value) || 0;
   const date = document.getElementById('editEnrollDate').value;
   const endDate = document.getElementById('editEnrollEndDate').value;
-  const startDate = document.getElementById('editEnrollStartDate').value;
   const batchOverride = document.getElementById('editEnrollBatch').value.trim();
   if (!courseName) { await customAlert(isAr ? 'يرجى إدخال اسم دورة.' : 'Please enter a course name.'); return; }
 
   try {
-    await editEnrollmentDetails(activeStudentUid, activeEnrollmentId, { courseName, type, finalPrice, date, startDate, endDate, batchOverride });
+    await editEnrollmentDetails(activeStudentUid, activeEnrollmentId, { courseName, type, finalPrice, date, endDate, batchOverride });
     closeEditEnrollmentModal();
     allStudents = await getAllStudents(true); // قراءة مباشرة من السيرفر للتأكد إنو الحفظ نجح فعلياً
     computeStats();
