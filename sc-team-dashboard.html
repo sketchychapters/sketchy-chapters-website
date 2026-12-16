@@ -129,15 +129,6 @@
   <button onclick="openLegacyCertModal()" class="bg-gold text-black font-bold px-5 py-2.5 rounded-xl text-xs" data-ar="إضافة شهادة قديمة" data-en="Add Legacy Certificate">إضافة شهادة قديمة</button>
 </div>
 
-<!-- Certificate designer -->
-<a href="certificate-designer.html" class="glass-card rounded-2xl p-5 mb-6 flex items-center justify-between hover:bg-amber-500/5">
-  <div>
-    <p class="text-white font-bold text-sm mb-1" data-ar="🎨 تصميم الشهادة" data-en="🎨 Certificate Design">🎨 تصميم الشهادة</p>
-    <p class="text-gray-400 text-xs" data-ar="حدّد أماكن الاسم والتاريخ ورمز التحقق واللوجو على الشهادة، لتصدر كل الشهادات تلقائياً بهذا الشكل." data-en="Set where the name, date, QR and logo go, so every certificate is generated automatically.">حدّد أماكن الاسم والتاريخ ورمز التحقق واللوجو على الشهادة، لتصدر كل الشهادات تلقائياً بهذا الشكل.</p>
-  </div>
-  <i class="fa-solid fa-arrow-left gold-accent"></i>
-</a>
-
 <!-- All certificates, across every student — opens its own page -->
 <a href="certificates-list.html" class="glass-card rounded-2xl p-5 mb-6 flex items-center justify-between hover:bg-amber-500/5">
   <div>
@@ -241,8 +232,8 @@
     <label class="text-xs text-gray-400 block mb-1" data-ar="اسم الدورة" data-en="Course Name">Course Name</label>
     <input id="certCourseName" type="text" placeholder="e.g. Revit Architecture" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
 
-    <label class="text-xs text-gray-400 block mb-1" data-ar="رابط الشهادة (اتركه فارغاً لتُصدر الشهادة تلقائياً من التصميم)" data-en="Certificate Link (leave empty to generate it automatically)">Certificate Link (leave empty to generate it automatically)</label>
-    <input id="certUrl" type="url" placeholder="اتركه فارغاً = شهادة تلقائية" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
+    <label class="text-xs text-gray-400 block mb-1" data-ar="رابط الشهادة (جوجل درايف، إلخ)" data-en="Certificate Link (Google Drive, etc.)">Certificate Link (Google Drive, etc.)</label>
+    <input id="certUrl" type="url" placeholder="https://drive.google.com/..." class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-4">
 
     <label class="text-xs text-gray-400 block mb-1" data-ar="المصدر / الفرع" data-en="Source / Branch">Source / Branch</label>
     <input id="certSource" type="text" placeholder="Sketchy Chapters" class="w-full rounded-xl px-4 py-2.5 text-sm text-white mb-6">
@@ -496,7 +487,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="js/legacy-certificates.js"></script>
 <script src="js/certificates.js"></script>
-<script src="js/certificate-maker.js"></script>
 <script>
 requireAdmin();
 
@@ -1161,12 +1151,11 @@ function renderStudents() {
           const batchTag = batchNumber ? `· 🔢 Session #${batchNumber}` : '';
           const enrollVerifyCode = en.status === 'completed' ? safeGetCertCode(s.uid, en.courseName) : null;
           const enCourseNameForId = (en.courseName || '').replace(/'/g, "");
-          const hasCertEntry = (s.certificates || []).some(c => (c.courseName || '').trim().toLowerCase() === (en.courseName || '').trim().toLowerCase());
           const certIdHtml = en.status === 'completed'
-            ? (hasCertEntry
-                ? `<p class="gold-accent text-[10px] font-mono mt-1">${enrollVerifyCode ? 'ID: ' + enrollVerifyCode + ' · ' : ''}✅ ${isAr ? 'الشهادة عند الطالب' : 'Certificate sent'}</p>`
-                : `${enrollVerifyCode ? `<p class="gold-accent text-[10px] font-mono mt-1">ID: ${enrollVerifyCode}</p>` : ''}<button onclick="requestCertificateIdClick('${s.uid}', '${(s.name || '').replace(/'/g, "")}', '${enCourseNameForId}')"
-                    class="text-[10px] font-bold px-2.5 py-1 mt-1 rounded-lg bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">🔗 ${isAr ? 'طلب ID + QR وإصدار الشهادة' : 'ID + QR & issue certificate'}</button>`)
+            ? (enrollVerifyCode
+                ? `<p class="gold-accent text-[10px] font-mono mt-1">ID: ${enrollVerifyCode}</p>`
+                : `<button onclick="requestCertificateIdClick('${s.uid}', '${(s.name || '').replace(/'/g, "")}', '${enCourseNameForId}')"
+                    class="text-[10px] font-bold px-2.5 py-1 mt-1 rounded-lg bg-amber-500/20 text-amber-300 hover:bg-amber-500/30">🔗 طلب ID + QR</button>`)
             : '';
           return `
           <div class="flex items-center justify-between bg-black/30 rounded-xl px-3 py-2 text-xs gap-2">
@@ -1216,9 +1205,7 @@ function renderStudents() {
           const downloadCount = cert.downloadCount || 0;
 
           let downloadStatusHtml;
-          if (!cert.url) {
-            downloadStatusHtml = `<span class="text-emerald-300 text-[10px] font-bold block mt-0.5"><i class="fa-solid fa-file-pdf"></i> ${isAr ? 'شهادة تلقائية — الطالب يحمّلها متى شاء' : 'Auto certificate — student can download anytime'}</span>`;
-          } else if (downloadCount >= 2) {
+          if (downloadCount >= 2) {
             downloadStatusHtml = `<span class="text-red-400 text-[10px] font-bold block mt-0.5"><i class="fa-solid fa-eye-slash"></i> ${isAr ? 'مخفية عن الطالب (٢/٢ تحميلات مستخدمة)' : 'Hidden from student (2/2 downloads used)'}</span>`;
           } else if (downloadCount === 1) {
             downloadStatusHtml = `<span class="text-amber-300 text-[10px] font-bold block mt-0.5"><i class="fa-solid fa-download"></i> ${isAr ? '١/٢ تحميلات مستخدمة' : '1/2 downloads used'}</span>`;
@@ -1243,8 +1230,6 @@ function renderStudents() {
             </div>
             <div class="flex gap-1.5 shrink-0 flex-wrap justify-end">
               ${resetBtnHtml}
-              <button onclick="adminDownloadCertificatePDF('${s.uid}', '${certCourseNameSafe}')"
-                class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300">📄 PDF</button>
               <button onclick="generateCertificateQR('${s.uid}', '${(s.name || '').replace(/'/g, "")}', '${certCourseNameSafe}')"
                 class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300">🔗 QR</button>
               <button onclick="openCertModal('${s.uid}', '${(s.name || '').replace(/'/g, "")}', '${cid}', '${certCourseNameSafe}', '${certUrlSafe}', '${(cert.source || '').replace(/'/g, "")}')"
@@ -1498,24 +1483,6 @@ async function toggleEnrollmentStatus(uid, enrollmentId, newStatus) {
   renderStudents();
 }
 
-// 🎓 إصدار الشهادة للطالب: تُضاف لحسابه (PDF من تصميم الشهادة) مع رقم التحقق والـQR
-async function autoIssueCertificateOnCompletion(uid, courseName) {
-  try {
-    const norm = v => (v || '').trim().toLowerCase();
-    const snap = await db.collection('students').doc(uid).get();
-    const d = snap.data() || {};
-    const has = (d.certificates || []).some(c => norm(c.courseName) === norm(courseName));
-    if (!has) await addCertificateToStudent(uid, { courseName, url: '', source: 'Sketchy Chapters' });
-    if (typeof issueCertificateSilently === 'function') {
-      await issueCertificateSilently(uid, d.name || '', courseName);
-      await applyEndDateToIssuedCertificate(uid, courseName);
-      if (typeof loadCertificateCodeMap === 'function') await loadCertificateCodeMap();
-    }
-  } catch (e) {
-    console.error('autoIssueCertificateOnCompletion error:', e);
-  }
-}
-
 async function approveEnrollmentClick(uid, enrollmentId) {
   await approveEnrollment(uid, enrollmentId);
   allStudents = await getAllStudents();
@@ -1760,12 +1727,18 @@ async function applyEndDateToIssuedCertificate(uid, courseName) {
 // ==========================================================
 async function requestCertificateIdClick(uid, name, courseName) {
   try {
-    await autoIssueCertificateOnCompletion(uid, courseName);
+    if (typeof issueCertificateSilently === 'function') {
+      await issueCertificateSilently(uid, name, courseName);
+      await applyEndDateToIssuedCertificate(uid, courseName);
+    }
+    if (typeof loadCertificateCodeMap === 'function') {
+      await loadCertificateCodeMap();
+    }
     allStudents = await getAllStudents();
     renderStudents();
-    await customAlert(currentLang === 'ar'
-      ? `✅ تم إصدار شهادة "${courseName}" — أصبحت في حساب الطالب جاهزة للتحميل.`
-      : `✅ Certificate for "${courseName}" issued — it's now in the student's account.`);
+    if (typeof generateCertificateQR === 'function') {
+      generateCertificateQR(uid, name, courseName);
+    }
   } catch (err) {
     console.error('requestCertificateIdClick error:', err);
     await customAlert('حدث خطأ أثناء توليد رمز التحقق، يرجى المحاولة مرة أخرى.');
@@ -1793,28 +1766,11 @@ function closeCertModal() {
   document.getElementById('certModal').classList.remove('flex');
 }
 
-// 📄 إصدار الشهادة PDF تلقائياً من التصميم (certificate-designer.html)
-async function adminDownloadCertificatePDF(uid, courseName) {
-  const s = allStudents.find(x => x.uid === uid);
-  if (!s) return;
-  try {
-    if (CertMaker.hasArabic(s.name) && !(await customConfirm(currentLang === 'ar' ? `اسم الطالب "${s.name}" مكتوب بالعربي، والشهادة بالإنكليزي فقد يظهر بخط مختلف. يُفضّل تعديل الاسم بالإنكليزي أولاً. هل تريد المتابعة؟` : `The student's name "${s.name}" is in Arabic; it may show in a different font. Better to change it to English first. Continue anyway?`))) return;
-    const code = await getOrCreateCertificateCode(uid, s.name || '', courseName);
-    let date = null;
-    try { const d = await db.collection('certificates').doc(code).get(); if (d.exists) date = d.data().completionDate; } catch (e) {}
-    await CertMaker.downloadPDF({ name: s.name || '', course: courseName, date: date || new Date().toISOString().slice(0, 10), certId: code });
-    renderStudents();
-  } catch (e) {
-    console.error('certificate PDF error:', e);
-    await customAlert(currentLang === 'ar' ? 'تعذّر إنشاء الشهادة. تأكد من رفع ملف certificate-template.png.' : 'Could not create the certificate. Make sure certificate-template.png is uploaded.');
-  }
-}
-
 async function submitAddCertificate() {
   const courseName = document.getElementById('certCourseName').value.trim();
   const url = document.getElementById('certUrl').value.trim();
   const source = document.getElementById('certSource').value.trim() || 'Sketchy Chapters';
-  if (!courseName) { await customAlert(currentLang === 'ar' ? 'يرجى كتابة اسم الدورة.' : 'Please enter the course name.'); return; }
+  if (!courseName || !url) { await customAlert(currentLang === 'ar' ? 'يرجى تعبئة الحقلين.' : 'Please fill in both fields.'); return; }
 
   const isNewCertificate = !activeCertId;
   const targetStudentUid = activeStudentUid;
