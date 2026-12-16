@@ -525,6 +525,15 @@ function renderCertificates(certificates) {
   listEl.innerHTML = list.slice().reverse().map(c => certificateCardHtml(c, cachedCodeMap[c.courseName] || null)).join("");
 }
 
+// روابط جوجل درايف تُحوَّل لتحميل مباشر بدل صفحة العرض
+function toDirectDownload(url) {
+  if (!url) return url;
+  const doc = url.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([\w-]+)/);
+  if (doc) return `https://docs.google.com/${doc[1]}/d/${doc[2]}/export?format=pdf`;
+  const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/);
+  return m ? `https://drive.google.com/uc?export=download&id=${m[1]}` : url;
+}
+
 async function downloadCertificateSecure(courseName, url) {
   const user = auth.currentUser;
   if (!user) return;
@@ -536,7 +545,7 @@ async function downloadCertificateSecure(courseName, url) {
     const certs = data.certificates || [];
     const idx = certs.findIndex(c => c.courseName === courseName);
     if (idx === -1) {
-      window.open(url, "_blank");
+      window.open(toDirectDownload(url), "_blank");
       return;
     }
 
@@ -549,11 +558,11 @@ async function downloadCertificateSecure(courseName, url) {
     certs[idx].downloadCount = currentCount + 1;
     await docRef.update({ certificates: certs });
 
-    window.open(url, "_blank");
+    window.open(toDirectDownload(url), "_blank");
     renderCertificates(certs);
   } catch (err) {
     console.error("Certificate download tracking error:", err);
-    window.open(url, "_blank");
+    window.open(toDirectDownload(url), "_blank");
   }
 }
 

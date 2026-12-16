@@ -1230,6 +1230,8 @@ function renderStudents() {
             </div>
             <div class="flex gap-1.5 shrink-0 flex-wrap justify-end">
               ${resetBtnHtml}
+              ${cert.url ? `<a href="${toDirectDownload(cert.url)}" target="_blank" rel="noopener"
+                class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300">⬇️ ${isAr ? "تحميل" : "Download"}</a>` : ''}
               <button onclick="generateCertificateQR('${s.uid}', '${(s.name || '').replace(/'/g, "")}', '${certCourseNameSafe}')"
                 class="text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300">🔗 QR</button>
               <button onclick="openCertModal('${s.uid}', '${(s.name || '').replace(/'/g, "")}', '${cid}', '${certCourseNameSafe}', '${certUrlSafe}', '${(cert.source || '').replace(/'/g, "")}')"
@@ -1764,6 +1766,15 @@ function openCertModal(uid, name, certId, existingCourseName, existingUrl, exist
 function closeCertModal() {
   document.getElementById('certModal').classList.add('hidden');
   document.getElementById('certModal').classList.remove('flex');
+}
+
+// روابط جوجل درايف تُحوَّل لتحميل مباشر بدل صفحة العرض
+function toDirectDownload(url) {
+  if (!url) return url;
+  const doc = url.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([\w-]+)/);
+  if (doc) return `https://docs.google.com/${doc[1]}/d/${doc[2]}/export?format=pdf`;
+  const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/);
+  return m ? `https://drive.google.com/uc?export=download&id=${m[1]}` : url;
 }
 
 async function submitAddCertificate() {
