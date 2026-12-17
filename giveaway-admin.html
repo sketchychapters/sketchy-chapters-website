@@ -66,6 +66,15 @@
   <p class="text-zinc-500 text-xs mt-2">الاسم بيطلع عند كل الطلاب اللي فاتحين صفحة السحب، مع حركة 7 ثواني. استنّى تخلص الحركة قبل ما تسحب الجائزة الجاية.</p>
 </div>
 
+<!-- Viewers -->
+<div id="viewCard" class="card p-5 mb-5 hidden">
+  <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+    <p class="font-black text-white">👀 مين عم يتابع اللايف هلّق <span id="viewCount" class="gold num"></span></p>
+    <p class="text-zinc-500 text-xs">بس اللي عندن حساب وفاتحين صفحة السحب. بيتحدّث كل 10 ثواني.</p>
+  </div>
+  <div id="viewList" class="flex flex-wrap gap-2"></div>
+</div>
+
 <!-- Winners -->
 <div id="winCard" class="card p-5 mb-5 hidden">
   <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
@@ -360,7 +369,20 @@ async function saveDates(){
   await gwRef().update({ closesAt: c.toISOString(), drawAt: d.toISOString() });
   toast('✅ انحفظت المواعيد');
 }
-function renderAll(){ renderDates(); renderStage(); renderDraw(); renderWinners(); renderTabs(); renderEntries(); }
+async function loadViewers(){
+  const st = stage(); const card = document.getElementById('viewCard');
+  const on = ['closed', 'live', 'done'].includes(st); card.classList.toggle('hidden', !on);
+  if (!on) return;
+  try {
+    const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 60e3);
+    const snap = await gwRef().collection('viewers').where('at', '>', since).get();
+    const list = snap.docs.map(d => d.data()).sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    document.getElementById('viewCount').textContent = `(${list.length})`;
+    document.getElementById('viewList').innerHTML = list.map(v => `<span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-black/40 border border-white/10">${esc(v.name || '—')} <span class="num text-zinc-500">${esc(v.studentId || '')}</span></span>`).join('') || '<p class="text-zinc-500 text-sm">ما حدا فاتح صفحة السحب هلّق.</p>';
+  } catch (e) { document.getElementById('viewList').innerHTML = '<p class="text-red-300 text-sm">ما قدرت إقرأ المتابعين: ' + esc(e.message) + '</p>'; }
+}
+setInterval(loadViewers, 10000);
+function renderAll(){ setTimeout(loadViewers, 0); renderDates(); renderStage(); renderDraw(); renderWinners(); renderTabs(); renderEntries(); }
 auth.onAuthStateChanged(u => { if (u && u.email === ADMIN_EMAIL) loadAll(); });
 </script>
 </body>

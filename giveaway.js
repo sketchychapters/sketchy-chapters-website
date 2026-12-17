@@ -9,8 +9,7 @@ const GW = {
   prizeExpires: "2027-01-31T23:59:00+02:00",         // discount prizes valid until
   consolation: { pct: 15, expires: "2026-12-31T23:59:00+02:00" },
   ticketsByLevel: { Basic: 1, Classic: 2, Gold: 3, Platinum: 4 },
-  minViewersToShow: 50,
-  // 1 = grand prize. The draw runs from 10 up to 1.
+  // The draw runs from prize 10 up to prize 1.
   prizes: [
     { id: 1,  ar: "خصم 50% على دورة BIM Coordinator", en: "50% off the BIM Coordinator course", kind: "discount", course: "BIM Coordinator", pct: 50 },
     { id: 2,  ar: "دورة مجانية: AutoCAD أو Photoshop أو Illustrator", en: "A free course: AutoCAD, Photoshop or Illustrator", kind: "manual" },

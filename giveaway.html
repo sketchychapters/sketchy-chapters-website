@@ -6,7 +6,7 @@
 <title>Giveaway 2027 — Workshop Center</title>
 <meta name="description" content="Giveaway 2027 من Workshop Center: عشر جوائز والمشاركة مجانية، والسحب مباشر على الموقع.">
 <meta property="og:title" content="Giveaway 2027 — Workshop Center">
-<meta property="og:description" content="عشر جوائز، أكبرها خصم 50% على دورة BIM Coordinator. المشاركة مجانية.">
+<meta property="og:description" content="عشر جوائز والمشاركة مجانية. شارك من حسابك على موقع Workshop Center.">
 <link rel="icon" type="image/png" href="favicon w.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@600;800;900&display=swap" rel="stylesheet">
@@ -75,11 +75,11 @@
     <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
       <h2 class="text-3xl font-black" id="liveTitle"></h2>
       <div class="flex items-center gap-3">
-        <span id="viewers" class="text-sm text-zinc-300 hidden"></span>
         <span id="livePill" class="text-sm font-black px-4 py-1.5 rounded-full bg-red-600 text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-white pulse"></span><span id="livePillT"></span></span>
       </div>
     </div>
-    <div class="grid md:grid-cols-[1fr_320px] gap-6">
+    <div id="liveLock" class="hidden card-gold p-6"></div>
+    <div id="liveBody" class="grid md:grid-cols-[1fr_320px] gap-6">
       <div>
         <p class="text-center gold font-bold text-lg mb-3" id="curPrize"></p>
         <div id="reelWin"><div id="reelBand"></div><div id="reel"></div></div>
@@ -121,7 +121,7 @@ const S = { gw: null, gwLoaded: false, user: null, me: null, entry: null, entryL
 
 const TX = {
   ar: {
-    title: 'Giveaway <span class="gold">2027</span>', sub: 'عشر جوائز، أكبرها خصم 50% على دورة BIM Coordinator، وخصم 15% لجميع المشاركين. المشاركة مجانية.',
+    title: 'Giveaway <span class="gold">2027</span>', sub: 'عشر جوائز بين خصومات على الدورات ودورة مجانية ونقاط في حسابك، وخصم 15% لجميع المشاركين. المشاركة مجانية.',
     free: 'مجاني 100%', live: 'بث مباشر على الموقع', cdOpen: 'تُغلق المشاركة بعد', cdDraw: 'يبدأ السحب بعد', d:'يوم', h:'ساعة', m:'دقيقة', s:'ثانية',
     join: 'شارك الآن', toLive: 'البث المباشر', login: 'تسجيل الدخول', signup: 'إنشاء حساب', acc: 'حسابي',
     soon: 'السحب لم يُفتح بعد. تابعنا على إنستغرام ليصلك موعد الإطلاق.',
@@ -137,17 +137,17 @@ const TX = {
     nextLvl: (p,l,n)=>`تبقّى لك ${p} نقطة لمستوى ${l} (${n} بطاقات)`,
     more: 'ضاعف فرصك', invite: 'ادعُ صديقًا لإنشاء حساب والمشاركة: يحصل كل صديق جديد على بطاقة إضافية لك.', copy: 'انسخ رابط الدعوة', wa: 'شارك عبر واتساب', copied: 'تم نسخ الرابط',
     inviteMsg: (link)=>`شارك معي في Giveaway 2027 من Workshop Center، عشر جوائز والمشاركة مجانية: ${link}`,
-    liveTitle: 'السحب المباشر', livePill: 'مباشر', liveDone: 'انتهى السحب', viewers: (n)=>`${n} يشاهدون الآن`,
+    liveTitle: 'السحب المباشر', livePill: 'مباشر', liveDone: 'انتهى السحب', liveLogin: 'مشاهدة السحب المباشر متاحة لأصحاب الحسابات فقط. سجّل الدخول لتتابع السحب.',
     waitDraw: 'بانتظار السحب التالي…', winnersT: 'الفائزون', soonW: 'قريبًا…', drawingFor: (p)=>`يجري السحب على: ${p}`, wonFor: (p)=>`الفائز بـ: ${p}`,
     reelNote: 'تبقى الأسماء مموّهة ولا يظهر إلا اسم الفائز.', youWon: '🎉 تهانينا! لقد فزت. ستصلك التفاصيل في حسابك.',
-    prizesT: 'الجوائز <span class="gold">العشر</span>', grand: 'الجائزة الكبرى', cons: 'ومن لم يحالفه الحظ يحصل على <b class="gold">خصم 15%</b> على أي دورة، يُضاف إلى حسابه تلقائيًا بعد السحب.',
+    prizesT: 'الجوائز <span class="gold">العشر</span>', cons: 'ومن لم يحالفه الحظ يحصل على <b class="gold">خصم 15%</b> على أي دورة، يُضاف إلى حسابه تلقائيًا بعد السحب.',
     howT: 'كيف تشارك؟', how: ['أنشئ حسابًا على الموقع أو سجّل الدخول.', 'تابع Workshop Center على إنستغرام وفيسبوك.', 'اضغط «شارك الآن» وأدخل اسم حسابك.', 'شاهد السحب مباشرة يوم {DRAW}.'],
     tixT: 'بطاقاتك حسب مستواك', tixNote: 'وبطاقة إضافية عن كل صديق جديد تدعوه. ارتقيت مستوى قبل إغلاق المشاركة؟ تزداد بطاقاتك تلقائيًا.',
     card1:'بطاقة', card2:'بطاقتان', cardN:'بطاقات',
     termsT: 'شروط السحب', terms: ['المشاركة مجانية ومتاحة لأصحاب الحسابات على الموقع فقط.', 'يجب متابعة Workshop Center على إنستغرام وفيسبوك، ونتحقق من ذلك قبل السحب.', 'تُغلق المشاركة يوم {CLOSE} بتوقيت بيروت.', 'يحق لكل مشارك الفوز بجائزة واحدة فقط.', 'تُحتسب بطاقة الدعوة فقط إذا أنشأ الصديق حسابًا جديدًا وشارك في السحب واستوفى الشروط.', 'يصل الفائز إشعار في حسابه، وعليه التأكيد خلال 48 ساعة، وإلا يُعاد السحب على الجائزة.', 'خصومات الجوائز صالحة لاستخدام واحد حتى 31/1/2027، ولا تُجمع مع خصومات أخرى.']
   },
   en: {
-    title: 'Giveaway <span class="gold">2027</span>', sub: 'Ten prizes, including 50% off the BIM Coordinator course, and 15% off for everyone who takes part. Free to enter.',
+    title: 'Giveaway <span class="gold">2027</span>', sub: 'Ten prizes: course discounts, a free course and points for your account, plus 15% off for everyone who takes part. Free to enter.',
     free: '100% free', live: 'Live on the website', cdOpen: 'Entries close in', cdDraw: 'The draw starts in', d:'days', h:'hours', m:'min', s:'sec',
     join: 'Enter now', toLive: 'Live draw', login: 'Log in', signup: 'Create account', acc: 'My account',
     soon: 'The giveaway is not open yet. Follow us on Instagram to hear when it starts.',
@@ -163,10 +163,10 @@ const TX = {
     nextLvl: (p,l,n)=>`${p} more points to reach ${l} (${n} tickets)`,
     more: 'Improve your chances', invite: 'Invite a friend to create an account and enter: you get one extra ticket for each new friend.', copy: 'Copy invite link', wa: 'Share on WhatsApp', copied: 'Link copied',
     inviteMsg: (link)=>`Join me in the Workshop Center Giveaway 2027, ten prizes and free to enter: ${link}`,
-    liveTitle: 'Live draw', livePill: 'LIVE', liveDone: 'The draw has ended', viewers: (n)=>`${n} watching now`,
+    liveTitle: 'Live draw', livePill: 'LIVE', liveDone: 'The draw has ended', liveLogin: 'The live draw is for account holders only. Log in to watch.',
     waitDraw: 'Waiting for the next draw…', winnersT: 'Winners', soonW: 'Coming up…', drawingFor: (p)=>`Drawing for: ${p}`, wonFor: (p)=>`Winner of: ${p}`,
     reelNote: 'Names stay blurred; only the winner is revealed.', youWon: '🎉 Congratulations, you won! Details are in your account.',
-    prizesT: 'The ten <span class="gold">prizes</span>', grand: 'Grand prize', cons: 'Everyone else gets <b class="gold">15% off</b> any course, added to their account automatically after the draw.',
+    prizesT: 'The ten <span class="gold">prizes</span>', cons: 'Everyone else gets <b class="gold">15% off</b> any course, added to their account automatically after the draw.',
     howT: 'How to enter', how: ['Create an account on the website, or log in.', 'Follow Workshop Center on Instagram and Facebook.', 'Press “Enter now” and add your usernames.', 'Watch the live draw on {DRAW}.'],
     tixT: 'Tickets by level', tixNote: 'Plus one extra ticket for each new friend you invite. Move up a level before entries close? Your tickets go up automatically.',
     card1:'ticket', card2:'tickets', cardN:'tickets',
@@ -204,7 +204,7 @@ function renderStatic(){
   document.getElementById('prizes').innerHTML = GW.prizes.map(p => `
     <div class="${p.id<=3?'card-gold':'card'} p-4 flex items-center gap-4">
       <div class="num w-11 h-11 shrink-0 rounded-xl flex items-center justify-center font-black text-lg ${p.id<=3?'bg-gold':'bg-zinc-800 gold'}">${p.id}</div>
-      <div><p class="font-black text-lg leading-snug">${esc(pname(p))}</p>${p.id===1?`<p class="text-xs gold font-bold">${T('grand')}</p>`:''}</div>
+      <div><p class="font-black text-lg leading-snug">${esc(pname(p))}</p></div>
     </div>`).join('');
   document.getElementById('consolation').innerHTML = T('cons');
   document.getElementById('howTitle').textContent = T('howT');
@@ -330,6 +330,12 @@ function renderLive(){
   const sec = document.getElementById('liveSec'); const st = status();
   const show = st === 'live' || st === 'done' || (st === 'closed' && Date.now() > D().draw.getTime() - 30*60e3);
   if (show) sec.classList.remove('hidden');
+  const lock = document.getElementById('liveLock'), body = document.getElementById('liveBody');
+  if (!S.user) {
+    const back = encodeURIComponent('giveaway.html' + location.search);
+    lock.innerHTML = `<p class="text-lg mb-4">${T('liveLogin')}</p><div class="flex flex-wrap gap-3"><a class="btn bg-gold" href="login.html?redirect=${back}">${T('login')}</a><a class="btn border border-amber-500/50 gold" href="signup.html?redirect=${back}">${T('signup')}</a></div>`;
+    lock.classList.remove('hidden'); body.classList.add('hidden');
+  } else { lock.classList.add('hidden'); body.classList.remove('hidden'); }
   document.getElementById('liveTitle').textContent = T('liveTitle');
   document.getElementById('livePillT').textContent = st === 'done' ? T('liveDone') : T('livePill');
   document.getElementById('livePill').className = 'text-sm font-black px-4 py-1.5 rounded-full flex items-center gap-2 ' + (st === 'live' ? 'bg-red-600 text-white' : 'bg-zinc-800 text-zinc-300');
@@ -392,19 +398,13 @@ function confetti(){
   for(let i=0;i<70;i++){ const c=document.createElement('div'); c.className='confetti'; c.style.left=Math.random()*100+'vw'; c.style.background=colors[i%5]; c.style.animationDuration=(2.5+Math.random()*2.5)+'s'; c.style.animationDelay=(Math.random()*.6)+'s'; document.body.appendChild(c); setTimeout(()=>c.remove(),6000); }
 }
 
-/* viewers: signed-in viewers ping every 25s while the draw is live; shown only above a threshold */
+/* viewers: signed-in viewers check in every 25s while the draw is about to start or live, so the team sees who is watching */
 let viewerTimer = null;
 function startViewers(){
   if (viewerTimer) return;
   const tick = async () => {
-    if (status() !== 'live') return;
-    try { if (S.user) await gwRef().collection('viewers').doc(S.user.uid).set({ at: firebase.firestore.FieldValue.serverTimestamp() }); } catch(e){}
-    try {
-      const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 60e3);
-      const snap = await gwRef().collection('viewers').where('at','>',since).count().get();
-      const n = snap.data().count, v = document.getElementById('viewers');
-      if (n >= GW.minViewersToShow) { v.textContent = T('viewers')(n); v.classList.remove('hidden'); } else v.classList.add('hidden');
-    } catch(e) { document.getElementById('viewers').classList.add('hidden'); }
+    if (!S.user || !['closed', 'live'].includes(status())) return;
+    try { await gwRef().collection('viewers').doc(S.user.uid).set({ at: firebase.firestore.FieldValue.serverTimestamp(), name: (S.me && S.me.name) || '', studentId: (S.me && S.me.studentId) || '', phone: (S.me && S.me.phone) || '' }); } catch(e){}
   };
   tick(); viewerTimer = setInterval(tick, 25000);
 }
@@ -424,9 +424,9 @@ gwRef().onSnapshot(doc => {
   const cur = S.gw && S.gw.current;
   const firstLoad = S.lastSeq === null;
   const seq = cur ? cur.seq : 0;
-  if (!firstLoad && cur && seq !== S.lastSeq) { S.lastSeq = seq; animateDraw(cur); }
+  if (!firstLoad && cur && seq !== S.lastSeq && S.user) { S.lastSeq = seq; animateDraw(cur); }
   else S.lastSeq = seq;
-  if (status() === 'live') startViewers();
+  if (['closed', 'live'].includes(status())) startViewers();
   if (S.entry && S.gw && S.gw.status !== 'open' && !S.entry.tickets && S.reloadedFor !== S.gw.status) { S.reloadedFor = S.gw.status; loadEntry(); } // tickets just assigned
   renderAll();
 }, err => { console.error(err); S.gwLoaded = true; renderAll(); });
