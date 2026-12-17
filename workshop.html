@@ -363,6 +363,23 @@
         </div>
     </section>
 
+    <!-- Christmas giveaway (hidden automatically after 25 Dec 2026) -->
+    <section id="gwBanner" class="px-6 max-w-7xl mx-auto pt-4">
+        <a href="giveaway.html" class="glass-card border border-amber-500/60 rounded-3xl p-5 md:p-6 flex flex-col md:flex-row items-center gap-5 hover:bg-amber-500/5 transition" style="background:linear-gradient(90deg,rgba(127,29,29,.35),rgba(10,10,15,.6))">
+            <div class="w-14 h-14 shrink-0 rounded-2xl bg-black/40 border border-amber-500/40 flex items-center justify-center text-3xl">🎁</div>
+            <div class="flex-1 text-center md:text-start">
+                <div class="flex items-center justify-center md:justify-start gap-2 mb-1 flex-wrap">
+                    <span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-black" data-en="Free to enter" data-ar="المشاركة مجانية">Free to enter</span>
+                    <span class="text-[10px] bg-red-500/20 text-red-300 px-2 py-0.5 rounded font-black" data-en="Live draw · Thu 24/12 · 8:00 PM" data-ar="سحب مباشر · الخميس 24/12 · 8:00 مساءً">Live draw · Thu 24/12 · 8:00 PM</span>
+                </div>
+                <h3 class="text-xl md:text-2xl font-black text-white" data-en="Christmas Giveaway — 10 prizes" data-ar="سحب الميلاد — عشر جوائز">Christmas Giveaway — 10 prizes</h3>
+                <p class="text-gray-400 text-xs md:text-sm font-light mt-1" data-en="Grand prize: 50% off the BIM Coordinator course, and 15% off for everyone who takes part." data-ar="الجائزة الكبرى: خصم 50% على دورة BIM Coordinator، وخصم 15% لجميع المشاركين.">Grand prize: 50% off the BIM Coordinator course, and 15% off for everyone who takes part.</p>
+            </div>
+            <span class="shrink-0 bg-gold text-black px-6 py-3 rounded-xl font-extrabold text-xs uppercase tracking-wider" data-en="Enter now" data-ar="شارك الآن">Enter now</span>
+        </a>
+    </section>
+    <script>if (new Date() >= new Date('2026-12-25T00:00:00+02:00')) document.getElementById('gwBanner').remove();</script>
+
     <!-- New course announcement: BIM Coordinator -->
     <section class="px-6 max-w-7xl mx-auto pt-4">
         <a href="arch-courses.html?open=revit3" class="glass-card border border-amber-500/50 rounded-3xl p-5 md:p-6 flex flex-col md:flex-row items-center gap-5 hover:bg-amber-500/5 transition group">

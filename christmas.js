@@ -7,8 +7,8 @@
   var EXCLUDE = ['revit3-exam.html', 'revit3-exam-admin.html', 'sc-team-dashboard.html', 'sc-team-login.html',
                  'scdc-leads-dashboard.html', 'course-roster.html', 'certificates-list.html', 'email-test.html',
                  'giveaway-admin.html'];
-  // Christmas giveaway promo card (bottom-right). Set to false to hide it everywhere.
-  var GIVEAWAY_PROMO = false;
+  // Christmas giveaway gift icon (bottom-right, opens giveaway.html). Set to false to hide it everywhere.
+  var GIVEAWAY_PROMO = true;
   var GIVEAWAY_END = new Date('2026-12-24T23:00:00+02:00');
   var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (EXCLUDE.indexOf(page) !== -1) return;
@@ -50,9 +50,14 @@
     '@keyframes twk{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}' +
     '@media (max-width:640px){#xmasSanta{width:150px}}' +
     '#xmasToast.show{opacity:1;transform:none}' +
-    '#gwPromo{position:fixed;bottom:18px;right:18px;z-index:56;display:flex;align-items:center;gap:10px;background:rgba(18,18,22,.94);border:1px solid rgba(233,197,90,.6);border-radius:16px;padding:10px 12px 10px 14px;color:#fff;text-decoration:none;font-weight:800;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px);max-width:290px}' +
-    '#gwPromo b{color:#e9c55a}#gwPromo .gx{background:none;border:0;color:#a1a1aa;font-size:16px;cursor:pointer;padding:0 2px}' +
-    '@media (max-width:640px){#gwPromo{bottom:70px;right:12px;font-size:12px}}';
+    '#gwPromo{position:fixed;bottom:20px;right:20px;z-index:56;width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#2a2216,#121216);border:2px solid #e9c55a;box-shadow:0 6px 24px rgba(0,0,0,.5),0 0 18px rgba(233,197,90,.35);text-decoration:none;transition:transform .2s}' +
+    '#gwPromo:hover{transform:scale(1.08)}#gwPromo svg{width:30px;height:30px}' +
+    '#gwPromo:before{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(233,197,90,.55);animation:gwRing 2s ease-out infinite}' +
+    '@keyframes gwRing{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}' +
+    '#gwPromo .gl{position:absolute;right:72px;top:50%;transform:translateY(-50%);white-space:nowrap;background:rgba(18,18,22,.95);border:1px solid rgba(233,197,90,.5);color:#fff;font:800 13px Cairo,Tajawal,sans-serif;padding:8px 12px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s}' +
+    '#gwPromo .gl b{color:#e9c55a}#gwPromo:hover .gl,#gwPromo:focus .gl{opacity:1}' +
+    '@media (prefers-reduced-motion:reduce){#gwPromo:before{animation:none;opacity:.6}}' +
+    '@media (max-width:640px){#gwPromo{bottom:76px;right:14px;width:54px;height:54px}}';
   document.head.appendChild(css);
 
   function init() {
@@ -132,15 +137,16 @@
     if (!reduced) document.body.appendChild(btn);
     new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
 
-    // ---------- giveaway promo ----------
-    var gwClosed = false; try { gwClosed = sessionStorage.getItem('sc_gw_promo_x') === '1'; } catch (e) {}
-    if (GIVEAWAY_PROMO && !gwClosed && page !== 'giveaway.html' && now < GIVEAWAY_END) {
+    // ---------- giveaway gift icon ----------
+    if (GIVEAWAY_PROMO && page !== 'giveaway.html' && now < GIVEAWAY_END) {
       var gp = document.createElement('a'); gp.id = 'gwPromo'; gp.href = 'giveaway.html';
       var paintPromo = function () {
-        gp.dir = isAr() ? 'rtl' : 'ltr';
-        gp.innerHTML = '<span style="font-size:22px">🎁</span><span>' + (isAr() ? '<b>سحب الميلاد</b> — عشر جوائز، والمشاركة مجانية' : '<b>Christmas Giveaway</b> — ten prizes, free to enter') +
-          '</span><button class="gx" type="button" aria-label="' + (isAr() ? 'إغلاق' : 'Close') + '">✕</button>';
-        gp.querySelector('.gx').onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); gp.remove(); try { sessionStorage.setItem('sc_gw_promo_x', '1'); } catch (e) {} };
+        var lbl = isAr() ? 'سحب الميلاد — شارك مجانًا' : 'Christmas Giveaway — enter free';
+        gp.setAttribute('aria-label', lbl); gp.title = lbl;
+        gp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#e9c55a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>' +
+          '<path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>' +
+          '<span class="gl">' + (isAr() ? '<b>سحب الميلاد</b> — شارك مجانًا' : '<b>Christmas Giveaway</b> — enter free') + '</span>';
       };
       paintPromo(); document.body.appendChild(gp);
       new MutationObserver(paintPromo).observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
