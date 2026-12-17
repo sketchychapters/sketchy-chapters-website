@@ -1,4 +1,4 @@
-/* Christmas giveaway (سحب الميلاد) — shared settings and helpers.
+/* Giveaway 2027 — shared settings and helpers.
    Used by giveaway.html (students + live draw) and giveaway-admin.html (team).
    Needs firebase-init.js loaded first. */
 const GW = {
@@ -26,6 +26,26 @@ const GW = {
 };
 
 function gwRef() { return db.collection("giveaways").doc(GW.id); }
+
+// The team can change the dates from giveaway-admin.html; these are only the defaults.
+function gwDates(doc) {
+  return {
+    closes: doc && doc.closesAt ? new Date(doc.closesAt) : GW.closesAt,
+    draw:   doc && doc.drawAt   ? new Date(doc.drawAt)   : GW.drawAt
+  };
+}
+// "الخميس 24/12 الساعة 8:00 مساءً" / "Thursday 24/12 at 8:00 PM" in Beirut time (UTC+2 in winter)
+function gwFmt(date, lang) {
+  const b = new Date(date.getTime() + 2 * 3600e3);
+  const ar = lang !== "en";
+  const days = ar ? ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"] : ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  const h = b.getUTCHours(), mi = String(b.getUTCMinutes()).padStart(2, "0"), h12 = (h % 12) || 12;
+  const t = `${h12}:${mi} ` + (ar ? (h < 12 ? "صباحًا" : "مساءً") : (h < 12 ? "AM" : "PM"));
+  return `${days[b.getUTCDay()]} ${b.getUTCDate()}/${b.getUTCMonth() + 1} ` + (ar ? `الساعة ${t}` : `at ${t}`);
+}
+// Beirut wall-clock "2026-12-24T20:00" (for <input type="datetime-local">) <-> Date
+function gwToLocalInput(date) { return new Date(date.getTime() + 2 * 3600e3).toISOString().slice(0, 16); }
+function gwFromLocalInput(v) { return v ? new Date(v + ":00+02:00") : null; }
 function gwPrize(id) { return GW.prizes.find(p => p.id === id); }
 
 // Phones are matched on their last 8 digits, so "+961 71 967 714" and "71967714" are the same person.
@@ -55,11 +75,15 @@ function gwRandomInt(max) {
 }
 
 // Student joins the giveaway. Runs in the student's browser.
-async function gwJoin({ instagram, facebook, inviterPhone, inviterStudentId }) {
+async function gwJoin({ instagram, facebook, inviterPhone, inviterStudentId, phone }) {
   const user = auth.currentUser;
   if (!user) throw new Error("NOT_LOGGED_IN");
   const me = await getCurrentStudentData();
   if (!me) throw new Error("PROFILE_MISSING");
+  if (!me.phone && phone) { // no phone on the account yet: save the one typed in the form
+    me.phone = String(phone).trim();
+    try { await db.collection("students").doc(user.uid).update({ phone: me.phone }); } catch (e) {}
+  }
   const myKey = gwPhoneKey(me.phone);
 
   let referredByUid = "";

@@ -8,8 +8,8 @@
                  'scdc-leads-dashboard.html', 'course-roster.html', 'certificates-list.html', 'email-test.html',
                  'giveaway-admin.html'];
   // Christmas giveaway gift icon (bottom-right, opens giveaway.html). Set to false to hide it everywhere.
+  // It shows only while the giveaway is running (opened from giveaway-admin.html) and hides once the team ends it.
   var GIVEAWAY_PROMO = true;
-  var GIVEAWAY_END = new Date('2026-12-24T23:00:00+02:00');
   var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (EXCLUDE.indexOf(page) !== -1) return;
   if (!inSeason || window.__xmasLoaded) return;
@@ -20,6 +20,31 @@
   var KEY = 'sc_xmas_snow_off';
   var off = false; try { off = localStorage.getItem(KEY) === '1'; } catch (e) {}
   var isAr = function () { var l = ''; try { l = localStorage.getItem('sketchy_lang') || ''; } catch (e) {} return l === 'ar' || (document.documentElement.getAttribute('dir') || '') === 'rtl'; };
+
+  // Reads the giveaway's public status straight from Firestore (no Firebase SDK needed on every page).
+  // Elements with data-gw-show are shown only while it runs; data-gw-draw gets the draw date written in.
+  function loadGiveaway(cb) {
+    var url = 'https://firestore.googleapis.com/v1/projects/sketchy-chapters/databases/(default)/documents/giveaways/xmas2026';
+    fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (doc) {
+      var f = (doc && doc.fields) || {};
+      var val = function (k) { return f[k] && (f[k].stringValue || f[k].timestampValue) || ''; };
+      var status = val('status') || 'none';
+      var gw = { status: status, visible: ['open', 'paused', 'closed', 'live'].indexOf(status) !== -1,
+                 drawAt: new Date(val('drawAt') || '2026-12-24T20:00:00+02:00') };
+      window.SC_GIVEAWAY = gw;
+      var paint = function () {
+        var ar = isAr();
+        var days = ar ? ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'] : ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+        var b = new Date(gw.drawAt.getTime() + 2 * 3600e3); // Beirut time (UTC+2 in winter)
+        var h = b.getUTCHours(), mi = ('0' + b.getUTCMinutes()).slice(-2), h12 = (h % 12) || 12;
+        var txt = days[b.getUTCDay()] + ' ' + b.getUTCDate() + '/' + (b.getUTCMonth() + 1) + ' · ' + h12 + ':' + mi + ' ' + (ar ? (h < 12 ? 'صباحًا' : 'مساءً') : (h < 12 ? 'AM' : 'PM'));
+        document.querySelectorAll('[data-gw-draw]').forEach(function (el) { el.textContent = (ar ? 'سحب مباشر · ' : 'Live draw · ') + txt; });
+      };
+      document.querySelectorAll('[data-gw-show]').forEach(function (el) { if (gw.visible) { el.classList.remove('hidden'); el.style.display = ''; } else el.remove(); });
+      if (gw.visible) { paint(); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] }); }
+      cb(gw);
+    });
+  }
 
   // ---------- styles ----------
   var css = document.createElement('style');
@@ -137,20 +162,21 @@
     if (!reduced) document.body.appendChild(btn);
     new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
 
-    // ---------- giveaway gift icon ----------
-    if (GIVEAWAY_PROMO && page !== 'giveaway.html' && now < GIVEAWAY_END) {
+    // ---------- giveaway: gift icon + page banners, driven by the giveaway's status ----------
+    if (GIVEAWAY_PROMO) loadGiveaway(function (gw) {
+      if (!gw.visible || page === 'giveaway.html') return;
       var gp = document.createElement('a'); gp.id = 'gwPromo'; gp.href = 'giveaway.html';
       var paintPromo = function () {
-        var lbl = isAr() ? 'سحب الميلاد — شارك مجانًا' : 'Christmas Giveaway — enter free';
+        var lbl = isAr() ? 'Giveaway 2027 — شارك مجانًا' : 'Giveaway 2027 — enter free';
         gp.setAttribute('aria-label', lbl); gp.title = lbl;
         gp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#e9c55a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
           '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/>' +
           '<path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>' +
-          '<span class="gl">' + (isAr() ? '<b>سحب الميلاد</b> — شارك مجانًا' : '<b>Christmas Giveaway</b> — enter free') + '</span>';
+          '<span class="gl">' + (isAr() ? '<b>Giveaway 2027</b> — شارك مجانًا' : '<b>Giveaway 2027</b> — enter free') + '</span>';
       };
       paintPromo(); document.body.appendChild(gp);
       new MutationObserver(paintPromo).observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
-    }
+    });
 
     // ---------- greeting (once per visit) ----------
     var seen = false; try { seen = sessionStorage.getItem('sc_xmas_hi') === '1'; } catch (e) {}

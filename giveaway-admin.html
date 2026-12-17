@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>سحب الميلاد — لوحة الإدارة</title>
+<title>Giveaway 2027 — لوحة الإدارة</title>
 <link rel="icon" type="image/png" href="favicon w.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@600;800&display=swap" rel="stylesheet">
@@ -27,8 +27,8 @@
 
 <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
   <div>
-    <h1 class="text-2xl md:text-3xl font-black text-white">🎁 سحب الميلاد</h1>
-    <p class="text-zinc-400 text-xs mt-1">المشاركة تُغلق 23/12 الساعة 11:59 ليلًا — السحب 24/12 الساعة 8:00 مساءً (بيروت)</p>
+    <h1 class="text-2xl md:text-3xl font-black text-white">🎁 Giveaway 2027</h1>
+    <p class="text-zinc-400 text-xs mt-1" id="datesLine"></p>
   </div>
   <div class="flex gap-2">
     <a href="giveaway.html" target="_blank" class="btn border border-amber-500/30 gold">فتح صفحة السحب ↗</a>
@@ -44,6 +44,16 @@
   </div>
   <div id="stageBtns" class="flex flex-wrap gap-2"></div>
   <p id="stageHelp" class="text-zinc-400 text-xs mt-3 leading-6"></p>
+</div>
+
+<!-- Dates -->
+<div class="card p-5 mb-5">
+  <p class="font-black text-white mb-3">📅 المواعيد <span class="text-xs text-zinc-500 font-normal">(بتوقيت بيروت — بتتغيّر فورًا عند كل الطلاب)</span></p>
+  <div class="flex flex-wrap items-end gap-4">
+    <label class="text-sm text-zinc-300">آخر موعد للمشاركة<br><input id="inClose" type="datetime-local" class="mt-1 rounded-xl px-3 py-2 bg-black/40 border border-amber-500/25 text-white"></label>
+    <label class="text-sm text-zinc-300">موعد السحب المباشر<br><input id="inDraw" type="datetime-local" class="mt-1 rounded-xl px-3 py-2 bg-black/40 border border-amber-500/25 text-white"></label>
+    <button onclick="saveDates()" class="btn bg-gold">حفظ المواعيد</button>
+  </div>
 </div>
 
 <!-- Draw -->
@@ -88,7 +98,7 @@
 <script src="giveaway.js"></script>
 <script>
 requireAdmin();
-const STAGES = { none:'لم يُفتح بعد', open:'المشاركة مفتوحة', closed:'المشاركة مغلقة — البطاقات موزّعة', live:'البث المباشر شغّال', done:'انتهى السحب' };
+const STAGES = { none:'لم يُفتح بعد', open:'المشاركة مفتوحة', paused:'المشاركة متوقفة مؤقتًا', closed:'المشاركة مغلقة — البطاقات موزّعة', live:'البث المباشر شغّال', done:'انتهى السحب — النتائج ظاهرة' };
 let gw = null, entries = [], students = {}, priv = { map: {}, winners: {} }, filter = 'all', busy = false;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.style.opacity=1; clearTimeout(t._h); t._h=setTimeout(()=>t.style.opacity=0,2800); }
@@ -135,27 +145,30 @@ function renderStage(){
     `<span>مشاركين: <b class="gold">${entries.length}</b></span><span>مقبولين: <b class="text-emerald-400">${elig}</b></span><span>بطاقات: <b class="gold">${(gw && gw.ticketCount) || '—'}</b></span>`;
   const B = [];
   if (st === 'none') B.push(`<button class="btn bg-gold" onclick="initGw()">🚀 فتح السحب للطلاب</button>`);
-  if (st === 'open') B.push(`<button class="btn bg-gold" onclick="freeze()">🔒 إغلاق المشاركة وتوزيع البطاقات</button>`);
+  if (st === 'open') B.push(`<button class="btn bg-gold" onclick="freeze()">🔒 إغلاق المشاركة وتوزيع البطاقات</button>`, `<button class="btn border border-amber-500/40 gold" onclick="setStatus('paused')">⏸ إيقاف المشاركة مؤقتًا</button>`);
+  if (st === 'paused') B.push(`<button class="btn bg-gold" onclick="setStatus('open')">▶ فتح المشاركة من جديد</button>`, `<button class="btn border border-white/10 text-zinc-300" onclick="freeze()">🔒 إغلاق المشاركة وتوزيع البطاقات</button>`);
   if (st === 'closed') B.push(`<button class="btn bg-red-600 text-white" onclick="setStatus('live')">🔴 بدء البث المباشر</button>`, `<button class="btn border border-white/10 text-zinc-300" onclick="freeze()">↻ إعادة توزيع البطاقات</button>`, `<button class="btn border border-white/10 text-zinc-300" onclick="setStatus('open')">فتح المشاركة من جديد</button>`);
-  if (st === 'live') B.push(`<button class="btn border border-white/10 text-zinc-300" onclick="setStatus('done')">⏹ إنهاء البث</button>`);
+  if (st === 'live') B.push(`<button class="btn bg-gold" onclick="setStatus('done')">🏁 إنهاء السحب وإعلان النتائج</button>`);
   if (st === 'done') B.push(`<button class="btn border border-white/10 text-zinc-300" onclick="setStatus('live')">↻ رجوع للبث</button>`);
   document.getElementById('stageBtns').innerHTML = B.join('');
   const help = {
     none: 'قبل ما تفتح، صفحة السحب بتقول "لم يُفتح بعد". بس تكبس فتح، الطلاب بيقدروا يشاركوا.',
-    open: 'تحقق من المتابعة بالجدول تحت. بعد 23/12 الساعة 11:59، اكبس "إغلاق المشاركة": بيحسب البطاقات (المستوى + الأصدقاء الجدد المقبولين) وبيعطي كل طالب أرقامه.',
+    open: 'تحقق من المتابعة بالجدول تحت. فيك توقف المشاركة مؤقتًا وترجع تفتحها وقت ما بدك. لما بدك تسكّر نهائيًا، اكبس "إغلاق المشاركة": بيحسب البطاقات (المستوى + الأصدقاء الجدد المقبولين) وبيعطي كل طالب أرقامه.',
+    paused: 'المشاركة موقّفة: الطلاب بيشوفوا "المشاركة متوقفة مؤقتًا" وما حدا بيقدر يشارك. اكبس "فتح المشاركة من جديد" وقت ما بدك.',
     closed: 'البطاقات موزّعة وظاهرة للطلاب بحساباتهن. لما يجي وقت السحب، اكبس "بدء البث المباشر".',
     live: 'اسحب الجوائز من 10 لـ 1. كل سحبة بتطلع عند كل الطلاب مباشرة.',
-    done: 'سلّم الجوائز من قسم الفائزين، وبعدها امنح خصم الـ15% للباقيين.'
+    done: 'النتائج ظاهرة للطلاب بصفحة السحب، والأيقونة والبانرات اختفت من الموقع. سلّم الجوائز من قسم الفائزين، وبعدها امنح خصم الـ15% للباقيين.'
   }[st];
   document.getElementById('stageHelp').textContent = help;
 }
 async function initGw(){
   if (!await customConfirm('فتح السحب للطلاب هلّق؟')) return;
-  await gwRef().set({ status: 'open', openedAt: firebase.firestore.FieldValue.serverTimestamp(), winners: [], pool: [] }, { merge: true });
+  const d = gwDates(gw);
+  await gwRef().set({ status: 'open', openedAt: firebase.firestore.FieldValue.serverTimestamp(), winners: [], pool: [], closesAt: d.closes.toISOString(), drawAt: d.draw.toISOString() }, { merge: true });
   toast('✅ السحب مفتوح');
 }
 async function setStatus(s){
-  const msg = { live: 'بدء البث المباشر؟ الطلاب بيشوفوا شاشة السحب.', done: 'إنهاء البث؟', open: 'فتح المشاركة من جديد؟ (البطاقات الموزّعة بتضل لحتى تعيد التوزيع)' }[s];
+  const msg = { live: 'بدء البث المباشر؟ الطلاب بيشوفوا شاشة السحب.', done: 'إنهاء السحب وإعلان النتائج؟ الطلاب بيشوفوا لائحة الفائزين.', open: 'فتح المشاركة؟', paused: 'إيقاف المشاركة مؤقتًا؟' }[s];
   if (msg && !await customConfirm(msg)) return;
   await gwRef().update({ status: s }); toast('✅ تم');
 }
@@ -237,9 +250,9 @@ async function redraw(prizeId){
 
 /* ---------- winners + delivery ---------- */
 function prizeMsg(p){
-  if (p.kind === 'points') return `🎁 تهانينا! فزت في سحب الميلاد بجائزة ${p.ar}، وأُضيفت النقاط إلى حسابك.`;
-  if (p.kind === 'discount') return `🎁 تهانينا! فزت في سحب الميلاد بجائزة ${p.ar}. يُطبَّق الخصم تلقائيًا عند تسجيلك، وهو صالح لاستخدام واحد حتى 31/1/2027.`;
-  return `🎁 تهانينا! فزت في سحب الميلاد بجائزة ${p.ar}. سيتواصل معك فريقنا قريبًا لترتيب التفاصيل.`;
+  if (p.kind === 'points') return `🎁 تهانينا! فزت في Giveaway 2027 بجائزة ${p.ar}، وأُضيفت النقاط إلى حسابك.`;
+  if (p.kind === 'discount') return `🎁 تهانينا! فزت في Giveaway 2027 بجائزة ${p.ar}. يُطبَّق الخصم تلقائيًا عند تسجيلك، وهو صالح لاستخدام واحد حتى 31/1/2027.`;
+  return `🎁 تهانينا! فزت في Giveaway 2027 بجائزة ${p.ar}. سيتواصل معك فريقنا قريبًا لترتيب التفاصيل.`;
 }
 function renderWinners(){
   const st = stage(); const card = document.getElementById('winCard');
@@ -264,7 +277,7 @@ async function deliver(prizeId){
   const what = p.kind === 'points' ? `إضافة ${p.points} نقطة لحسابه` : p.kind === 'discount' ? `إضافة ${p.ar} لحسابه (استخدام واحد حتى 31/1/2027)` : 'إرسال إشعار بالفوز (الجائزة بتنسّقها إنت معه)';
   if (!await customConfirm(`تسليم الجائزة لـ ${w.name}:\n${what}`)) return;
   try {
-    if (p.kind === 'points') await addPointsToStudent(w.uid, p.points, 'سحب الميلاد — جائزة ' + p.id);
+    if (p.kind === 'points') await addPointsToStudent(w.uid, p.points, 'Giveaway 2027 — جائزة ' + p.id);
     if (p.kind === 'discount') await db.collection('students').doc(w.uid).update({ specialDiscounts: firebase.firestore.FieldValue.arrayUnion({ courseName: p.course, discountPercent: p.pct, expiresAt: GW.prizeExpires, once: true, source: 'giveaway-' + GW.id }) });
     await addNotification(w.uid, prizeMsg(p), 'account.html');
     await privRef('winners').set({ ['p' + prizeId]: { ...w, delivered: true, deliveredAt: new Date().toISOString() } }, { merge: true });
@@ -277,7 +290,7 @@ async function giveConsolation(){
   if (!targets.length) return;
   if (!await customConfirm(`منح خصم 15% (استخدام واحد حتى 31/12) مع إشعار لـ ${targets.length} مشارك؟`)) return;
   const disc = { courseName: '*', discountPercent: GW.consolation.pct, expiresAt: GW.consolation.expires, once: true, source: 'giveaway-' + GW.id };
-  const notif = { id: generateEnrollmentId(), message: '🎁 شكرًا لمشاركتك في سحب الميلاد! حصلت على خصم 15% على أي دورة، يُطبَّق تلقائيًا عند تسجيلك حتى 31/12.', date: new Date().toISOString(), read: false, link: 'account.html' };
+  const notif = { id: generateEnrollmentId(), message: '🎁 شكرًا لمشاركتك في Giveaway 2027! حصلت على خصم 15% على أي دورة، يُطبَّق تلقائيًا عند تسجيلك حتى 31/12.', date: new Date().toISOString(), read: false, link: 'account.html' };
   try {
     for (let i = 0; i < targets.length; i += 400) {
       const b = db.batch();
@@ -332,7 +345,22 @@ function exportCsv(){
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'giveaway-entries.csv'; a.click();
 }
 
-function renderAll(){ renderStage(); renderDraw(); renderWinners(); renderTabs(); renderEntries(); }
+function renderDates(){
+  const d = gwDates(gw);
+  document.getElementById('datesLine').textContent = `المشاركة تُغلق ${gwFmt(d.closes, 'ar')} — السحب ${gwFmt(d.draw, 'ar')} (بيروت)`;
+  const ic = document.getElementById('inClose'), id = document.getElementById('inDraw');
+  if (document.activeElement !== ic) ic.value = gwToLocalInput(d.closes);
+  if (document.activeElement !== id) id.value = gwToLocalInput(d.draw);
+}
+async function saveDates(){
+  const c = gwFromLocalInput(document.getElementById('inClose').value), d = gwFromLocalInput(document.getElementById('inDraw').value);
+  if (!c || !d || isNaN(c) || isNaN(d)) { customAlert('اختار التاريخين.'); return; }
+  if (d < c) { customAlert('موعد السحب لازم يكون بعد آخر موعد للمشاركة.'); return; }
+  if (!gw) { customAlert('افتح السحب أول، وبعدين غيّر المواعيد.'); return; }
+  await gwRef().update({ closesAt: c.toISOString(), drawAt: d.toISOString() });
+  toast('✅ انحفظت المواعيد');
+}
+function renderAll(){ renderDates(); renderStage(); renderDraw(); renderWinners(); renderTabs(); renderEntries(); }
 auth.onAuthStateChanged(u => { if (u && u.email === ADMIN_EMAIL) loadAll(); });
 </script>
 </body>

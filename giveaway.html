@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>سحب الميلاد — Workshop Center</title>
-<meta name="description" content="سحب الميلاد من Workshop Center: عشر جوائز والمشاركة مجانية. السحب مباشر يوم الخميس 24 كانون الأول الساعة 8:00 مساءً.">
-<meta property="og:title" content="سحب الميلاد — Workshop Center">
+<title>Giveaway 2027 — Workshop Center</title>
+<meta name="description" content="Giveaway 2027 من Workshop Center: عشر جوائز والمشاركة مجانية، والسحب مباشر على الموقع.">
+<meta property="og:title" content="Giveaway 2027 — Workshop Center">
 <meta property="og:description" content="عشر جوائز، أكبرها خصم 50% على دورة BIM Coordinator. المشاركة مجانية.">
 <link rel="icon" type="image/png" href="favicon w.png">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -121,56 +121,56 @@ const S = { gw: null, gwLoaded: false, user: null, me: null, entry: null, entryL
 
 const TX = {
   ar: {
-    title: 'سحب <span class="gold">الميلاد</span>', sub: 'عشر جوائز، أكبرها خصم 50% على دورة BIM Coordinator، وخصم 15% لجميع المشاركين. المشاركة مجانية.',
+    title: 'Giveaway <span class="gold">2027</span>', sub: 'عشر جوائز، أكبرها خصم 50% على دورة BIM Coordinator، وخصم 15% لجميع المشاركين. المشاركة مجانية.',
     free: 'مجاني 100%', live: 'بث مباشر على الموقع', cdOpen: 'تُغلق المشاركة بعد', cdDraw: 'يبدأ السحب بعد', d:'يوم', h:'ساعة', m:'دقيقة', s:'ثانية',
     join: 'شارك الآن', toLive: 'البث المباشر', login: 'تسجيل الدخول', signup: 'إنشاء حساب', acc: 'حسابي',
     soon: 'السحب لم يُفتح بعد. تابعنا على إنستغرام ليصلك موعد الإطلاق.',
     needLogin: 'المشاركة متاحة لأصحاب الحسابات فقط. سجّل الدخول أو أنشئ حسابًا مجانيًا، ثم عُد إلى هذه الصفحة.',
     formTitle: 'سجّل مشاركتك', ig: 'اسم حسابك على إنستغرام', igPh: 'مثال: mohammad.k', fb: 'اسمك على فيسبوك', fbPh: 'كما يظهر في حسابك',
     inv: 'رقم هاتف الصديق الذي دعاك (اختياري)', invPh: 'مثال: 71 967 714', agree: 'أتابع Workshop Center على إنستغرام وفيسبوك، وأوافق على شروط السحب.',
-    followIg: 'تابعنا على إنستغرام', followFb: 'تابعنا على فيسبوك', submit: 'تأكيد المشاركة', needAll: 'يرجى تعبئة اسم إنستغرام واسم فيسبوك والموافقة على الشروط.',
-    joined: '✅ تم تسجيل مشاركتك', errJoin: 'تعذّر تسجيل المشاركة. حاول مرة أخرى.', closed: 'أُغلقت المشاركة في السحب.',
+    followIg: 'تابعنا على إنستغرام', followFb: 'تابعنا على فيسبوك', submit: 'تأكيد المشاركة', needAll: 'يرجى تعبئة رقم الهاتف واسم إنستغرام واسم فيسبوك والموافقة على الشروط.',
+    joined: '✅ تم تسجيل مشاركتك', paused: 'المشاركة متوقفة مؤقتًا. عُد لاحقًا.', yourName: 'الاسم', yourPhone: 'رقم الهاتف', fromAcc: 'من حسابك', phoneNeeded: 'أدخل رقم هاتفك (سيُحفظ في حسابك)', drawWhen: (d)=>`السحب مباشر يوم ${d}`, errJoin: 'تعذّر تسجيل المشاركة. حاول مرة أخرى.', closed: 'أُغلقت المشاركة في السحب.',
     youIn: 'تم قبول مشاركتك — أنت مشارك في السحب', pending: 'تم تسجيل مشاركتك — نتحقق الآن من متابعتك لحساباتنا', excluded: 'لم تُقبل مشاركتك لعدم استيفاء الشروط. تواصل معنا إذا كان هناك خطأ.',
     igOk: 'إنستغرام', fbOk: 'فيسبوك', verified: 'تم التحقق', waiting: 'قيد التحقق',
     yourTix: 'بطاقاتك', tixNow: (n)=>`${n} ${n===1?'بطاقة':n===2?'بطاقتان':'بطاقات'} حتى الآن`, tixCalc: 'يُحتسب العدد النهائي عند إغلاق المشاركة، وتظهر أرقام بطاقاتك هنا.',
     levelLine: (l,n)=>`مستواك ${l} = ${n===1?'بطاقة واحدة':n===2?'بطاقتان':n+' بطاقات'}`, refLine: (n)=>`أصدقاء دعوتهم: ${n} (+${n} ${n===1?'بطاقة':'بطاقات'})`,
     nextLvl: (p,l,n)=>`تبقّى لك ${p} نقطة لمستوى ${l} (${n} بطاقات)`,
     more: 'ضاعف فرصك', invite: 'ادعُ صديقًا لإنشاء حساب والمشاركة: يحصل كل صديق جديد على بطاقة إضافية لك.', copy: 'انسخ رابط الدعوة', wa: 'شارك عبر واتساب', copied: 'تم نسخ الرابط',
-    inviteMsg: (link)=>`شارك معي في سحب الميلاد من Workshop Center، عشر جوائز والمشاركة مجانية: ${link}`,
+    inviteMsg: (link)=>`شارك معي في Giveaway 2027 من Workshop Center، عشر جوائز والمشاركة مجانية: ${link}`,
     liveTitle: 'السحب المباشر', livePill: 'مباشر', liveDone: 'انتهى السحب', viewers: (n)=>`${n} يشاهدون الآن`,
     waitDraw: 'بانتظار السحب التالي…', winnersT: 'الفائزون', soonW: 'قريبًا…', drawingFor: (p)=>`يجري السحب على: ${p}`, wonFor: (p)=>`الفائز بـ: ${p}`,
     reelNote: 'تبقى الأسماء مموّهة ولا يظهر إلا اسم الفائز.', youWon: '🎉 تهانينا! لقد فزت. ستصلك التفاصيل في حسابك.',
     prizesT: 'الجوائز <span class="gold">العشر</span>', grand: 'الجائزة الكبرى', cons: 'ومن لم يحالفه الحظ يحصل على <b class="gold">خصم 15%</b> على أي دورة، يُضاف إلى حسابه تلقائيًا بعد السحب.',
-    howT: 'كيف تشارك؟', how: ['أنشئ حسابًا على الموقع أو سجّل الدخول.', 'تابع Workshop Center على إنستغرام وفيسبوك.', 'اضغط «شارك الآن» وأدخل اسم حسابك.', 'شاهد السحب مباشرة يوم الخميس 24/12 الساعة 8:00 مساءً.'],
+    howT: 'كيف تشارك؟', how: ['أنشئ حسابًا على الموقع أو سجّل الدخول.', 'تابع Workshop Center على إنستغرام وفيسبوك.', 'اضغط «شارك الآن» وأدخل اسم حسابك.', 'شاهد السحب مباشرة يوم {DRAW}.'],
     tixT: 'بطاقاتك حسب مستواك', tixNote: 'وبطاقة إضافية عن كل صديق جديد تدعوه. ارتقيت مستوى قبل إغلاق المشاركة؟ تزداد بطاقاتك تلقائيًا.',
     card1:'بطاقة', card2:'بطاقتان', cardN:'بطاقات',
-    termsT: 'شروط السحب', terms: ['المشاركة مجانية ومتاحة لأصحاب الحسابات على الموقع فقط.', 'يجب متابعة Workshop Center على إنستغرام وفيسبوك، ونتحقق من ذلك قبل السحب.', 'تُغلق المشاركة الأربعاء 23/12 الساعة 11:59 ليلًا بتوقيت بيروت.', 'يحق لكل مشارك الفوز بجائزة واحدة فقط.', 'تُحتسب بطاقة الدعوة فقط إذا أنشأ الصديق حسابًا جديدًا وشارك في السحب واستوفى الشروط.', 'يصل الفائز إشعار في حسابه، وعليه التأكيد خلال 48 ساعة، وإلا يُعاد السحب على الجائزة.', 'خصومات الجوائز صالحة لاستخدام واحد حتى 31/1/2027، ولا تُجمع مع خصومات أخرى.']
+    termsT: 'شروط السحب', terms: ['المشاركة مجانية ومتاحة لأصحاب الحسابات على الموقع فقط.', 'يجب متابعة Workshop Center على إنستغرام وفيسبوك، ونتحقق من ذلك قبل السحب.', 'تُغلق المشاركة يوم {CLOSE} بتوقيت بيروت.', 'يحق لكل مشارك الفوز بجائزة واحدة فقط.', 'تُحتسب بطاقة الدعوة فقط إذا أنشأ الصديق حسابًا جديدًا وشارك في السحب واستوفى الشروط.', 'يصل الفائز إشعار في حسابه، وعليه التأكيد خلال 48 ساعة، وإلا يُعاد السحب على الجائزة.', 'خصومات الجوائز صالحة لاستخدام واحد حتى 31/1/2027، ولا تُجمع مع خصومات أخرى.']
   },
   en: {
-    title: 'Christmas <span class="gold">Giveaway</span>', sub: 'Ten prizes, including 50% off the BIM Coordinator course, and 15% off for everyone who takes part. Free to enter.',
+    title: 'Giveaway <span class="gold">2027</span>', sub: 'Ten prizes, including 50% off the BIM Coordinator course, and 15% off for everyone who takes part. Free to enter.',
     free: '100% free', live: 'Live on the website', cdOpen: 'Entries close in', cdDraw: 'The draw starts in', d:'days', h:'hours', m:'min', s:'sec',
     join: 'Enter now', toLive: 'Live draw', login: 'Log in', signup: 'Create account', acc: 'My account',
     soon: 'The giveaway is not open yet. Follow us on Instagram to hear when it starts.',
     needLogin: 'Only account holders can take part. Log in or create a free account, then come back to this page.',
     formTitle: 'Enter the giveaway', ig: 'Your Instagram username', igPh: 'e.g. mohammad.k', fb: 'Your name on Facebook', fbPh: 'As it appears on your profile',
     inv: 'Phone number of the friend who invited you (optional)', invPh: 'e.g. 71 967 714', agree: 'I follow Workshop Center on Instagram and Facebook, and I accept the giveaway terms.',
-    followIg: 'Follow us on Instagram', followFb: 'Follow us on Facebook', submit: 'Confirm my entry', needAll: 'Please fill in your Instagram and Facebook names and accept the terms.',
-    joined: '✅ Your entry is in', errJoin: 'Could not save your entry. Please try again.', closed: 'Entries are closed.',
+    followIg: 'Follow us on Instagram', followFb: 'Follow us on Facebook', submit: 'Confirm my entry', needAll: 'Please fill in your phone number, Instagram and Facebook names, and accept the terms.',
+    joined: '✅ Your entry is in', paused: 'Entries are paused for now. Please check back later.', yourName: 'Name', yourPhone: 'Phone', fromAcc: 'from your account', phoneNeeded: 'Enter your phone number (it will be saved to your account)', drawWhen: (d)=>`Live draw on ${d}`, errJoin: 'Could not save your entry. Please try again.', closed: 'Entries are closed.',
     youIn: 'Your entry is accepted — you are in the draw', pending: 'Your entry is saved — we are checking that you follow our accounts', excluded: 'Your entry was not accepted because the conditions were not met. Contact us if this is a mistake.',
     igOk: 'Instagram', fbOk: 'Facebook', verified: 'Verified', waiting: 'Being checked',
     yourTix: 'Your tickets', tixNow: (n)=>`${n} ticket${n===1?'':'s'} so far`, tixCalc: 'The final count is set when entries close, and your ticket numbers will appear here.',
     levelLine: (l,n)=>`Your level ${l} = ${n} ticket${n===1?'':'s'}`, refLine: (n)=>`Friends you invited: ${n} (+${n})`,
     nextLvl: (p,l,n)=>`${p} more points to reach ${l} (${n} tickets)`,
     more: 'Improve your chances', invite: 'Invite a friend to create an account and enter: you get one extra ticket for each new friend.', copy: 'Copy invite link', wa: 'Share on WhatsApp', copied: 'Link copied',
-    inviteMsg: (link)=>`Join me in the Workshop Center Christmas Giveaway, ten prizes and free to enter: ${link}`,
+    inviteMsg: (link)=>`Join me in the Workshop Center Giveaway 2027, ten prizes and free to enter: ${link}`,
     liveTitle: 'Live draw', livePill: 'LIVE', liveDone: 'The draw has ended', viewers: (n)=>`${n} watching now`,
     waitDraw: 'Waiting for the next draw…', winnersT: 'Winners', soonW: 'Coming up…', drawingFor: (p)=>`Drawing for: ${p}`, wonFor: (p)=>`Winner of: ${p}`,
     reelNote: 'Names stay blurred; only the winner is revealed.', youWon: '🎉 Congratulations, you won! Details are in your account.',
     prizesT: 'The ten <span class="gold">prizes</span>', grand: 'Grand prize', cons: 'Everyone else gets <b class="gold">15% off</b> any course, added to their account automatically after the draw.',
-    howT: 'How to enter', how: ['Create an account on the website, or log in.', 'Follow Workshop Center on Instagram and Facebook.', 'Press “Enter now” and add your usernames.', 'Watch the live draw on Thursday 24/12 at 8:00 PM.'],
+    howT: 'How to enter', how: ['Create an account on the website, or log in.', 'Follow Workshop Center on Instagram and Facebook.', 'Press “Enter now” and add your usernames.', 'Watch the live draw on {DRAW}.'],
     tixT: 'Tickets by level', tixNote: 'Plus one extra ticket for each new friend you invite. Move up a level before entries close? Your tickets go up automatically.',
     card1:'ticket', card2:'tickets', cardN:'tickets',
-    termsT: 'Terms', terms: ['Free to enter, for website account holders only.', 'You must follow Workshop Center on Instagram and Facebook; we check before the draw.', 'Entries close Wednesday 23/12 at 11:59 PM Beirut time.', 'Each person can win one prize only.', 'An invite ticket counts only if your friend creates a new account, enters the giveaway and meets the conditions.', 'Winners get a notice in their account and must confirm within 48 hours, otherwise the prize is drawn again.', 'Prize discounts are single-use, valid until 31/1/2027, and cannot be combined with other discounts.']
+    termsT: 'Terms', terms: ['Free to enter, for website account holders only.', 'You must follow Workshop Center on Instagram and Facebook; we check before the draw.', 'Entries close on {CLOSE}, Beirut time.', 'Each person can win one prize only.', 'An invite ticket counts only if your friend creates a new account, enters the giveaway and meets the conditions.', 'Winners get a notice in their account and must confirm within 48 hours, otherwise the prize is drawn again.', 'Prize discounts are single-use, valid until 31/1/2027, and cannot be combined with other discounts.']
   }
 };
 const T = (k) => TX[lang][k];
@@ -181,20 +181,22 @@ function toggleLang(){ lang = lang === 'ar' ? 'en' : 'ar'; try{ localStorage.set
 function applyLang(){
   const r=document.getElementById('htmlRoot'); r.lang=lang; r.dir= lang==='ar'?'rtl':'ltr';
   document.getElementById('langBtn').textContent = lang==='ar' ? 'EN' : 'AR';
-  document.title = lang==='ar' ? 'سحب الميلاد — Workshop Center' : 'Christmas Giveaway — Workshop Center';
+  document.title = lang==='ar' ? 'Giveaway 2027 — Workshop Center' : 'Giveaway 2027 — Workshop Center';
 }
 
+function D(){ return gwDates(S.gw); }
+const fill = (t) => t.replace('{DRAW}', gwFmt(D().draw, lang)).replace('{CLOSE}', gwFmt(D().closes, lang));
 function status(){
   if (!S.gw) return 'soon';
   const st = S.gw.status || 'open';
-  if (st === 'open' && Date.now() > GW.closesAt.getTime()) return 'closing';
-  return st; // open | closed | live | done
+  if (st === 'open' && Date.now() > D().closes.getTime()) return 'closing';
+  return st; // open | paused | closed | live | done
 }
 
 /* ---------- static parts ---------- */
 function renderStatic(){
   document.getElementById('hTitle').innerHTML = T('title');
-  document.getElementById('hSub').textContent = T('sub');
+  document.getElementById('hSub').innerHTML = esc(T('sub')) + `<br><span class="text-red-300 font-bold text-base">${esc(T('drawWhen')(gwFmt(D().draw, lang)))}</span>`;
   document.getElementById('badges').innerHTML =
     `<span class="text-sm font-bold px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">${T('free')}</span>
      <span class="text-sm font-bold px-3 py-1 rounded-full bg-red-500/10 text-red-300 border border-red-500/30">${T('live')}</span>`;
@@ -206,12 +208,12 @@ function renderStatic(){
     </div>`).join('');
   document.getElementById('consolation').innerHTML = T('cons');
   document.getElementById('howTitle').textContent = T('howT');
-  document.getElementById('how').innerHTML = T('how').map((h,i)=>`<li class="flex gap-3 items-start"><span class="num w-8 h-8 shrink-0 rounded-full border-2 border-amber-400 gold font-black flex items-center justify-center">${i+1}</span><span class="pt-1">${esc(h)}</span></li>`).join('');
+  document.getElementById('how').innerHTML = T('how').map((h,i)=>`<li class="flex gap-3 items-start"><span class="num w-8 h-8 shrink-0 rounded-full border-2 border-amber-400 gold font-black flex items-center justify-center">${i+1}</span><span class="pt-1">${esc(fill(h))}</span></li>`).join('');
   document.getElementById('tixTitle').textContent = T('tixT');
   document.getElementById('tix').innerHTML = Object.entries(GW.ticketsByLevel).map(([l,n])=>`<div class="rounded-2xl border border-white/10 text-center py-3"><p class="text-xs font-bold text-zinc-400">${l}</p><p class="text-4xl font-black">${n}</p><p class="text-[11px] text-zinc-500" dir="${lang==='ar'?'rtl':'ltr'}">${n===1?T('card1'):n===2?T('card2'):T('cardN')}</p></div>`).join('');
   document.getElementById('tixNote').textContent = T('tixNote');
   document.getElementById('termsTitle').textContent = T('termsT');
-  document.getElementById('terms').innerHTML = T('terms').map(t=>`<li>${esc(t)}</li>`).join('');
+  document.getElementById('terms').innerHTML = T('terms').map(t=>`<li>${esc(fill(t))}</li>`).join('');
   document.getElementById('accBtn').textContent = S.user ? T('acc') : T('login');
   document.getElementById('accBtn').href = S.user ? 'account.html' : 'login.html?redirect=' + encodeURIComponent('giveaway.html');
 }
@@ -219,9 +221,9 @@ function renderStatic(){
 /* ---------- countdown + hero buttons ---------- */
 function renderHero(){
   const st = status();
-  const target = (st === 'open' || st === 'soon') ? GW.closesAt : GW.drawAt;
+  const target = (st === 'open' || st === 'soon' || st === 'paused') ? D().closes : D().draw;
   const showCd = st !== 'live' && st !== 'done' && Date.now() < target.getTime();
-  document.getElementById('cdLabel').textContent = showCd ? (target === GW.closesAt ? T('cdOpen') : T('cdDraw')) : '';
+  document.getElementById('cdLabel').textContent = showCd ? (target === D().closes || target.getTime() === D().closes.getTime() ? T('cdOpen') : T('cdDraw')) : '';
   let ms = Math.max(0, target - Date.now());
   const parts = [[Math.floor(ms/864e5),'d'],[Math.floor(ms/36e5)%24,'h'],[Math.floor(ms/6e4)%60,'m'],[Math.floor(ms/1e3)%60,'s']];
   document.getElementById('countdown').innerHTML = showCd ? parts.map(([v,k])=>`<div class="tile"><div class="text-4xl md:text-5xl font-black gold leading-none">${String(v).padStart(2,'0')}</div><div class="text-xs text-zinc-400 mt-1 font-[Cairo]">${T(k)}</div></div>`).join('') : '';
@@ -245,7 +247,9 @@ function renderMe(){
   }
   if (!S.entryLoaded) { el.innerHTML = ''; return; }
   if (!S.entry) {
+    if (st === 'paused') { el.innerHTML = `<div class="card p-6 text-amber-200">${T('paused')}</div>`; return; }
     if (st !== 'open') { el.innerHTML = `<div class="card p-6 text-zinc-300">${T('closed')}</div>`; return; }
+    const myName = (S.me && S.me.name) || '', myPhone = (S.me && S.me.phone) || '';
     const ref = new URLSearchParams(location.search).get('ref') || '';
     el.innerHTML = `
     <div class="card-gold p-6 max-w-2xl">
@@ -253,6 +257,11 @@ function renderMe(){
       <div class="flex flex-wrap gap-2 mb-5">
         <a href="https://www.instagram.com/workshop.centre/" target="_blank" rel="noopener" class="text-sm font-bold px-4 py-2 rounded-xl border border-amber-500/40 gold">${T('followIg')}</a>
         <a href="https://www.facebook.com/workshop.center.by.sc" target="_blank" rel="noopener" class="text-sm font-bold px-4 py-2 rounded-xl border border-amber-500/40 gold">${T('followFb')}</a>
+      </div>
+      <div class="grid sm:grid-cols-2 gap-3 mb-4">
+        <div><label class="block text-sm text-zinc-300 mb-1">${T('yourName')} <span class="text-xs text-zinc-500">(${T('fromAcc')})</span></label><input class="inp opacity-70" value="${esc(myName)}" disabled></div>
+        <div><label class="block text-sm text-zinc-300 mb-1">${T('yourPhone')} ${myPhone ? `<span class="text-xs text-zinc-500">(${T('fromAcc')})</span>` : ''}</label>
+          ${myPhone ? `<input class="inp opacity-70" dir="ltr" value="${esc(myPhone)}" disabled>` : `<input id="fPhone" class="inp" dir="ltr" inputmode="tel" placeholder="${T('phoneNeeded')}">`}</div>
       </div>
       <label class="block text-sm text-zinc-300 mb-1">${T('ig')}</label><input id="fIg" class="inp mb-4" dir="ltr" placeholder="${T('igPh')}">
       <label class="block text-sm text-zinc-300 mb-1">${T('fb')}</label><input id="fFb" class="inp mb-4" placeholder="${T('fbPh')}">
@@ -299,12 +308,14 @@ function renderMe(){
 async function submitJoin(){
   const ig = document.getElementById('fIg').value.trim(), fb = document.getElementById('fFb').value.trim();
   const inv = document.getElementById('fInv').value.trim(), ref = document.getElementById('fRef').value.trim();
+  const phEl = document.getElementById('fPhone'), phone = phEl ? phEl.value.trim() : '';
   const err = document.getElementById('fErr'), btn = document.getElementById('fBtn');
   err.classList.add('hidden');
-  if (!ig || !fb || !document.getElementById('fAgree').checked) { err.textContent = T('needAll'); err.classList.remove('hidden'); return; }
+  if (!ig || !fb || (phEl && gwPhoneKey(phone).length < 7) || !document.getElementById('fAgree').checked) { err.textContent = T('needAll'); err.classList.remove('hidden'); return; }
   btn.disabled = true;
   try {
-    await gwJoin({ instagram: ig, facebook: fb, inviterPhone: inv, inviterStudentId: ref });
+    await gwJoin({ instagram: ig, facebook: fb, inviterPhone: inv, inviterStudentId: ref, phone });
+    if (phone && S.me) S.me.phone = phone;
     toast(T('joined'));
     await loadEntry();
   } catch (e) {
@@ -317,7 +328,7 @@ function copyInvite(){ const l = inviteLink(); (navigator.clipboard ? navigator.
 /* ---------- live draw ---------- */
 function renderLive(){
   const sec = document.getElementById('liveSec'); const st = status();
-  const show = st === 'live' || st === 'done' || (st === 'closed' && Date.now() > GW.drawAt.getTime() - 30*60e3);
+  const show = st === 'live' || st === 'done' || (st === 'closed' && Date.now() > D().draw.getTime() - 30*60e3);
   if (show) sec.classList.remove('hidden');
   document.getElementById('liveTitle').textContent = T('liveTitle');
   document.getElementById('livePillT').textContent = st === 'done' ? T('liveDone') : T('livePill');
