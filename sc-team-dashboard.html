@@ -147,6 +147,15 @@
   <i class="fa-solid fa-arrow-left gold-accent"></i>
 </a>
 
+<!-- Christmas giveaway -->
+<a href="giveaway-admin.html" class="glass-card rounded-2xl p-5 mb-6 flex items-center justify-between hover:bg-amber-500/5 border-amber-500/40">
+  <div>
+    <p class="text-white font-bold text-sm mb-1" data-ar="🎁 سحب الميلاد" data-en="🎁 Christmas Giveaway">🎁 سحب الميلاد</p>
+    <p class="text-gray-400 text-xs" data-ar="المشاركون، التحقق من المتابعة، توزيع البطاقات، السحب المباشر، الفائزون وتسليم الجوائز." data-en="Entries, follow checks, tickets, the live draw, winners and prize delivery.">المشاركون، التحقق من المتابعة، توزيع البطاقات، السحب المباشر، الفائزون وتسليم الجوائز.</p>
+  </div>
+  <i class="fa-solid fa-arrow-left gold-accent"></i>
+</a>
+
 <!-- Search + Filter -->
 <div class="flex gap-3 mb-6 flex-wrap">
   <input id="searchBox" type="text" placeholder="🔍 Search by name, ID, email, or course..." data-ph-ar="🔍 ابحث بالاسم، الرقم، الإيميل، أو الدورة..." data-ph-en="🔍 Search by name, ID, email, or course..."
@@ -1984,7 +1993,7 @@ function renderDiscountList(uid) {
     <div class="flex items-center justify-between bg-black/30 rounded-xl px-3 py-2 text-xs gap-2">
       <span class="text-white font-bold">${d.courseName === '*' ? 'All Courses' : d.courseName}</span>
       <div class="flex items-center gap-2 shrink-0">
-        <span class="gold-accent font-bold">${d.discountPercent}% off</span>
+        <span class="gold-accent font-bold">${d.discountPercent}% off${d.expiresAt ? ' · until ' + String(d.expiresAt).slice(0, 10) : ''}${d.once ? ' · 1×' : ''}</span>
         <button onclick="removeDiscountClick('${uid}', '${(d.courseName || '').replace(/'/g, "")}', ${d.discountPercent})"
           class="text-[10px] font-bold px-2 py-1 rounded-lg bg-red-500/20 text-red-400">🗑️</button>
       </div>

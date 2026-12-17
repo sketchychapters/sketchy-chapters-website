@@ -194,6 +194,19 @@
   </div>
 
   <!-- Birthday discount banner -->
+  <!-- Christmas giveaway (shows until 25 Dec 2026) -->
+  <a id="gwCard" href="giveaway.html" class="hidden glass-card rounded-3xl p-5 mb-6 border-amber-500/50 items-center justify-between gap-4 hover:bg-amber-500/5">
+    <div class="flex items-center gap-4">
+      <span class="text-3xl">🎁</span>
+      <div>
+        <p class="text-white font-black" data-ar="سحب الميلاد — عشر جوائز والمشاركة مجانية" data-en="Christmas Giveaway — ten prizes, free to enter">Christmas Giveaway — ten prizes, free to enter</p>
+        <p class="text-gray-400 text-xs mt-1" data-ar="شارك، وتابع بطاقاتك، وادعُ أصدقاءك. السحب مباشر يوم 24/12 الساعة 8:00 مساءً." data-en="Enter, see your tickets and invite friends. Live draw on 24/12 at 8:00 PM.">Enter, see your tickets and invite friends. Live draw on 24/12 at 8:00 PM.</p>
+      </div>
+    </div>
+    <i class="fa-solid fa-arrow-right gold-accent"></i>
+  </a>
+  <script>if (new Date() < new Date('2026-12-25T00:00:00+02:00')) { var g = document.getElementById('gwCard'); g.classList.remove('hidden'); g.classList.add('flex'); }</script>
+
   <div id="discountBanner" class="hidden glass-card rounded-3xl p-5 mb-6 border-amber-500/50 bg-gradient-to-r from-amber-500/10 via-transparent to-amber-500/10 text-center">
     <p id="discountBannerText" class="text-amber-300 font-black"></p>
   </div>

@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" id="htmlRoot">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سحب الميلاد — Workshop Center</title>
+<meta name="description" content="سحب الميلاد من Workshop Center: عشر جوائز والمشاركة مجانية. السحب مباشر يوم الخميس 24 كانون الأول الساعة 8:00 مساءً.">
+<meta property="og:title" content="سحب الميلاد — Workshop Center">
+<meta property="og:description" content="عشر جوائز، أكبرها خصم 50% على دورة BIM Coordinator. المشاركة مجانية.">
+<link rel="icon" type="image/png" href="favicon w.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@600;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<style>
+  body{color-scheme:dark;font-family:'Cairo',sans-serif;background:#0a0a0f;color:#f4f4f5;
+       background-image:linear-gradient(rgba(233,197,90,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(233,197,90,.045) 1px,transparent 1px);background-size:64px 64px}
+  .num{font-family:'Inter',sans-serif}
+  .gold{color:#e9c55a}.bg-gold{background:#e9c55a;color:#0a0a0f}
+  .card{background:#13131a;border:1px solid rgba(255,255,255,.08);border-radius:22px}
+  .card-gold{background:#13131a;border:1px solid rgba(233,197,90,.45);border-radius:22px}
+  .inp{width:100%;background:#0d0d12;border:1px solid rgba(233,197,90,.25);border-radius:14px;padding:12px 14px;color:#fff;font-size:15px}
+  .inp:focus{outline:none;border-color:#e9c55a}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:900;border-radius:14px;padding:13px 22px;transition:transform .15s,opacity .15s}
+  .btn:hover{transform:translateY(-1px)} .btn:disabled{opacity:.5;transform:none;cursor:not-allowed}
+  .tile{background:#13131a;border:1px solid rgba(233,197,90,.45);border-radius:20px;min-width:84px;padding:12px 0;text-align:center}
+  /* live draw */
+  #reelWin{position:relative;height:330px;overflow:hidden;border-radius:26px;background:#0e0e14;border:2px solid rgba(233,197,90,.5)}
+  #reelWin:before,#reelWin:after{content:"";position:absolute;left:0;right:0;height:90px;z-index:2;pointer-events:none}
+  #reelWin:before{top:0;background:linear-gradient(#0e0e14,transparent)}#reelWin:after{bottom:0;background:linear-gradient(transparent,#0e0e14)}
+  #reelBand{position:absolute;left:0;right:0;top:50%;height:74px;margin-top:-37px;border-top:2px solid #e9c55a;border-bottom:2px solid #e9c55a;background:rgba(233,197,90,.08);z-index:1}
+  #reel{position:absolute;left:0;right:0;top:0;will-change:transform}
+  .reel-row{height:66px;display:flex;align-items:center;justify-content:center;font-family:'Inter','Cairo',sans-serif;font-weight:800;font-size:26px;color:#a1a1aa;filter:blur(7px);direction:ltr;position:relative;z-index:3}
+  .reel-row.win{filter:none;color:#0a0a0f;background:#e9c55a;font-size:34px;transition:filter .6s}
+  .pulse{animation:pl 1s ease-in-out infinite alternate}@keyframes pl{from{opacity:.4}to{opacity:1}}
+  .confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:80;pointer-events:none;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  @media (prefers-reduced-motion: reduce){.pulse,.confetti{animation:none!important}}
+</style>
+</head>
+<body class="min-h-screen">
+
+<header class="max-w-6xl mx-auto px-5 py-5 flex items-center justify-between gap-3">
+  <a href="workshop.html" class="flex items-center gap-2"><img src="workshop.png" alt="Workshop Center" class="h-9 md:h-11 w-auto"></a>
+  <div class="flex items-center gap-2">
+    <a id="accBtn" href="account.html" class="text-xs font-bold gold border border-amber-500/30 px-3 py-2 rounded-xl hover:bg-amber-500/10"></a>
+    <button onclick="toggleLang()" id="langBtn" class="text-xs font-bold gold border border-amber-500/30 px-3 py-2 rounded-xl hover:bg-amber-500/10">EN</button>
+  </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-5 pb-20">
+  <!-- Hero -->
+  <section class="grid md:grid-cols-[1.1fr_.9fr] gap-8 items-center py-6 md:py-10">
+    <div>
+      <div class="flex flex-wrap gap-2 mb-4" id="badges"></div>
+      <h1 class="text-5xl md:text-7xl font-black leading-tight" id="hTitle"></h1>
+      <p class="text-zinc-300 text-lg mt-3 max-w-xl" id="hSub"></p>
+      <p class="text-zinc-400 text-sm mt-6 mb-2" id="cdLabel"></p>
+      <div class="flex gap-3 num" dir="ltr" id="countdown"></div>
+      <div class="flex flex-wrap gap-3 mt-7" id="heroCtas"></div>
+    </div>
+    <div class="flex justify-center">
+      <svg aria-hidden="true" viewBox="0 0 400 400" class="w-64 md:w-96" fill="none" stroke="#e9c55a" stroke-width="3" stroke-linejoin="round" style="filter:drop-shadow(0 0 18px rgba(233,197,90,.5))">
+        <path d="M60 170 200 110 340 170 200 230Z"/><path d="M60 170V300L200 360V230"/><path d="M340 170V300L200 360"/>
+        <path d="M130 140 270 200V330" stroke-width="5"/><path d="M270 140 130 200V330" stroke-width="5"/>
+        <path d="M200 110C150 60 110 80 135 110S200 110 200 110C250 60 290 80 265 110S200 110 200 110Z" stroke-width="4"/>
+        <path d="M90 205 200 255M90 240 200 290M310 205 200 255M310 240 200 290" stroke-opacity=".35"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Live draw -->
+  <section id="liveSec" class="hidden my-8">
+    <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+      <h2 class="text-3xl font-black" id="liveTitle"></h2>
+      <div class="flex items-center gap-3">
+        <span id="viewers" class="text-sm text-zinc-300 hidden"></span>
+        <span id="livePill" class="text-sm font-black px-4 py-1.5 rounded-full bg-red-600 text-white flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-white pulse"></span><span id="livePillT"></span></span>
+      </div>
+    </div>
+    <div class="grid md:grid-cols-[1fr_320px] gap-6">
+      <div>
+        <p class="text-center gold font-bold text-lg mb-3" id="curPrize"></p>
+        <div id="reelWin"><div id="reelBand"></div><div id="reel"></div></div>
+        <p class="text-center text-zinc-400 text-sm mt-3" id="reelNote"></p>
+      </div>
+      <div>
+        <p class="font-black text-lg mb-3" id="winnersTitle"></p>
+        <div id="winners" class="space-y-2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Me -->
+  <section id="meSec" class="my-8"></section>
+
+  <!-- Prizes -->
+  <section class="my-12">
+    <h2 class="text-3xl font-black mb-5" id="prizesTitle"></h2>
+    <div class="grid md:grid-cols-2 gap-3" id="prizes"></div>
+    <p class="mt-4 card p-4 text-zinc-300" id="consolation"></p>
+  </section>
+
+  <!-- How + tickets -->
+  <section class="grid md:grid-cols-2 gap-6 my-12">
+    <div class="card p-6"><h3 class="text-2xl font-black mb-4" id="howTitle"></h3><ol class="space-y-3" id="how"></ol></div>
+    <div class="card p-6"><h3 class="text-2xl font-black mb-4" id="tixTitle"></h3><div class="grid grid-cols-4 gap-2 num" dir="ltr" id="tix"></div><p class="text-zinc-300 mt-4" id="tixNote"></p></div>
+  </section>
+
+  <section class="card p-6 my-12 text-sm text-zinc-400 leading-7"><h3 class="text-lg font-black text-white mb-2" id="termsTitle"></h3><ul class="list-disc ps-5 space-y-1" id="terms"></ul></section>
+</main>
+
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] bg-[#13131a] border border-amber-500/50 text-white text-sm font-bold px-5 py-3 rounded-2xl opacity-0 pointer-events-none transition-opacity"></div>
+
+<script src="firebase-init.js"></script>
+<script src="giveaway.js"></script>
+<script>
+let lang = (function(){ try { return localStorage.getItem('sketchy_lang') === 'en' ? 'en' : 'ar'; } catch(e){ return 'ar'; } })();
+const S = { gw: null, gwLoaded: false, user: null, me: null, entry: null, entryLoaded: false, refCount: 0, lastSeq: null, animating: false };
+
+const TX = {
+  ar: {
+    title: 'سحب <span class="gold">الميلاد</span>', sub: 'عشر جوائز، أكبرها خصم 50% على دورة BIM Coordinator، وخصم 15% لجميع المشاركين. المشاركة مجانية.',
+    free: 'مجاني 100%', live: 'بث مباشر على الموقع', cdOpen: 'تُغلق المشاركة بعد', cdDraw: 'يبدأ السحب بعد', d:'يوم', h:'ساعة', m:'دقيقة', s:'ثانية',
+    join: 'شارك الآن', toLive: 'البث المباشر', login: 'تسجيل الدخول', signup: 'إنشاء حساب', acc: 'حسابي',
+    soon: 'السحب لم يُفتح بعد. تابعنا على إنستغرام ليصلك موعد الإطلاق.',
+    needLogin: 'المشاركة متاحة لأصحاب الحسابات فقط. سجّل الدخول أو أنشئ حسابًا مجانيًا، ثم عُد إلى هذه الصفحة.',
+    formTitle: 'سجّل مشاركتك', ig: 'اسم حسابك على إنستغرام', igPh: 'مثال: mohammad.k', fb: 'اسمك على فيسبوك', fbPh: 'كما يظهر في حسابك',
+    inv: 'رقم هاتف الصديق الذي دعاك (اختياري)', invPh: 'مثال: 71 967 714', agree: 'أتابع Workshop Center على إنستغرام وفيسبوك، وأوافق على شروط السحب.',
+    followIg: 'تابعنا على إنستغرام', followFb: 'تابعنا على فيسبوك', submit: 'تأكيد المشاركة', needAll: 'يرجى تعبئة اسم إنستغرام واسم فيسبوك والموافقة على الشروط.',
+    joined: '✅ تم تسجيل مشاركتك', errJoin: 'تعذّر تسجيل المشاركة. حاول مرة أخرى.', closed: 'أُغلقت المشاركة في السحب.',
+    youIn: 'تم قبول مشاركتك — أنت مشارك في السحب', pending: 'تم تسجيل مشاركتك — نتحقق الآن من متابعتك لحساباتنا', excluded: 'لم تُقبل مشاركتك لعدم استيفاء الشروط. تواصل معنا إذا كان هناك خطأ.',
+    igOk: 'إنستغرام', fbOk: 'فيسبوك', verified: 'تم التحقق', waiting: 'قيد التحقق',
+    yourTix: 'بطاقاتك', tixNow: (n)=>`${n} ${n===1?'بطاقة':n===2?'بطاقتان':'بطاقات'} حتى الآن`, tixCalc: 'يُحتسب العدد النهائي عند إغلاق المشاركة، وتظهر أرقام بطاقاتك هنا.',
+    levelLine: (l,n)=>`مستواك ${l} = ${n===1?'بطاقة واحدة':n===2?'بطاقتان':n+' بطاقات'}`, refLine: (n)=>`أصدقاء دعوتهم: ${n} (+${n} ${n===1?'بطاقة':'بطاقات'})`,
+    nextLvl: (p,l,n)=>`تبقّى لك ${p} نقطة لمستوى ${l} (${n} بطاقات)`,
+    more: 'ضاعف فرصك', invite: 'ادعُ صديقًا لإنشاء حساب والمشاركة: يحصل كل صديق جديد على بطاقة إضافية لك.', copy: 'انسخ رابط الدعوة', wa: 'شارك عبر واتساب', copied: 'تم نسخ الرابط',
+    inviteMsg: (link)=>`شارك معي في سحب الميلاد من Workshop Center، عشر جوائز والمشاركة مجانية: ${link}`,
+    liveTitle: 'السحب المباشر', livePill: 'مباشر', liveDone: 'انتهى السحب', viewers: (n)=>`${n} يشاهدون الآن`,
+    waitDraw: 'بانتظار السحب التالي…', winnersT: 'الفائزون', soonW: 'قريبًا…', drawingFor: (p)=>`يجري السحب على: ${p}`, wonFor: (p)=>`الفائز بـ: ${p}`,
+    reelNote: 'تبقى الأسماء مموّهة ولا يظهر إلا اسم الفائز.', youWon: '🎉 تهانينا! لقد فزت. ستصلك التفاصيل في حسابك.',
+    prizesT: 'الجوائز <span class="gold">العشر</span>', grand: 'الجائزة الكبرى', cons: 'ومن لم يحالفه الحظ يحصل على <b class="gold">خصم 15%</b> على أي دورة، يُضاف إلى حسابه تلقائيًا بعد السحب.',
+    howT: 'كيف تشارك؟', how: ['أنشئ حسابًا على الموقع أو سجّل الدخول.', 'تابع Workshop Center على إنستغرام وفيسبوك.', 'اضغط «شارك الآن» وأدخل اسم حسابك.', 'شاهد السحب مباشرة يوم الخميس 24/12 الساعة 8:00 مساءً.'],
+    tixT: 'بطاقاتك حسب مستواك', tixNote: 'وبطاقة إضافية عن كل صديق جديد تدعوه. ارتقيت مستوى قبل إغلاق المشاركة؟ تزداد بطاقاتك تلقائيًا.',
+    card1:'بطاقة', card2:'بطاقتان', cardN:'بطاقات',
+    termsT: 'شروط السحب', terms: ['المشاركة مجانية ومتاحة لأصحاب الحسابات على الموقع فقط.', 'يجب متابعة Workshop Center على إنستغرام وفيسبوك، ونتحقق من ذلك قبل السحب.', 'تُغلق المشاركة الأربعاء 23/12 الساعة 11:59 ليلًا بتوقيت بيروت.', 'يحق لكل مشارك الفوز بجائزة واحدة فقط.', 'تُحتسب بطاقة الدعوة فقط إذا أنشأ الصديق حسابًا جديدًا وشارك في السحب واستوفى الشروط.', 'يصل الفائز إشعار في حسابه، وعليه التأكيد خلال 48 ساعة، وإلا يُعاد السحب على الجائزة.', 'خصومات الجوائز صالحة لاستخدام واحد حتى 31/1/2027، ولا تُجمع مع خصومات أخرى.']
+  },
+  en: {
+    title: 'Christmas <span class="gold">Giveaway</span>', sub: 'Ten prizes, including 50% off the BIM Coordinator course, and 15% off for everyone who takes part. Free to enter.',
+    free: '100% free', live: 'Live on the website', cdOpen: 'Entries close in', cdDraw: 'The draw starts in', d:'days', h:'hours', m:'min', s:'sec',
+    join: 'Enter now', toLive: 'Live draw', login: 'Log in', signup: 'Create account', acc: 'My account',
+    soon: 'The giveaway is not open yet. Follow us on Instagram to hear when it starts.',
+    needLogin: 'Only account holders can take part. Log in or create a free account, then come back to this page.',
+    formTitle: 'Enter the giveaway', ig: 'Your Instagram username', igPh: 'e.g. mohammad.k', fb: 'Your name on Facebook', fbPh: 'As it appears on your profile',
+    inv: 'Phone number of the friend who invited you (optional)', invPh: 'e.g. 71 967 714', agree: 'I follow Workshop Center on Instagram and Facebook, and I accept the giveaway terms.',
+    followIg: 'Follow us on Instagram', followFb: 'Follow us on Facebook', submit: 'Confirm my entry', needAll: 'Please fill in your Instagram and Facebook names and accept the terms.',
+    joined: '✅ Your entry is in', errJoin: 'Could not save your entry. Please try again.', closed: 'Entries are closed.',
+    youIn: 'Your entry is accepted — you are in the draw', pending: 'Your entry is saved — we are checking that you follow our accounts', excluded: 'Your entry was not accepted because the conditions were not met. Contact us if this is a mistake.',
+    igOk: 'Instagram', fbOk: 'Facebook', verified: 'Verified', waiting: 'Being checked',
+    yourTix: 'Your tickets', tixNow: (n)=>`${n} ticket${n===1?'':'s'} so far`, tixCalc: 'The final count is set when entries close, and your ticket numbers will appear here.',
+    levelLine: (l,n)=>`Your level ${l} = ${n} ticket${n===1?'':'s'}`, refLine: (n)=>`Friends you invited: ${n} (+${n})`,
+    nextLvl: (p,l,n)=>`${p} more points to reach ${l} (${n} tickets)`,
+    more: 'Improve your chances', invite: 'Invite a friend to create an account and enter: you get one extra ticket for each new friend.', copy: 'Copy invite link', wa: 'Share on WhatsApp', copied: 'Link copied',
+    inviteMsg: (link)=>`Join me in the Workshop Center Christmas Giveaway, ten prizes and free to enter: ${link}`,
+    liveTitle: 'Live draw', livePill: 'LIVE', liveDone: 'The draw has ended', viewers: (n)=>`${n} watching now`,
+    waitDraw: 'Waiting for the next draw…', winnersT: 'Winners', soonW: 'Coming up…', drawingFor: (p)=>`Drawing for: ${p}`, wonFor: (p)=>`Winner of: ${p}`,
+    reelNote: 'Names stay blurred; only the winner is revealed.', youWon: '🎉 Congratulations, you won! Details are in your account.',
+    prizesT: 'The ten <span class="gold">prizes</span>', grand: 'Grand prize', cons: 'Everyone else gets <b class="gold">15% off</b> any course, added to their account automatically after the draw.',
+    howT: 'How to enter', how: ['Create an account on the website, or log in.', 'Follow Workshop Center on Instagram and Facebook.', 'Press “Enter now” and add your usernames.', 'Watch the live draw on Thursday 24/12 at 8:00 PM.'],
+    tixT: 'Tickets by level', tixNote: 'Plus one extra ticket for each new friend you invite. Move up a level before entries close? Your tickets go up automatically.',
+    card1:'ticket', card2:'tickets', cardN:'tickets',
+    termsT: 'Terms', terms: ['Free to enter, for website account holders only.', 'You must follow Workshop Center on Instagram and Facebook; we check before the draw.', 'Entries close Wednesday 23/12 at 11:59 PM Beirut time.', 'Each person can win one prize only.', 'An invite ticket counts only if your friend creates a new account, enters the giveaway and meets the conditions.', 'Winners get a notice in their account and must confirm within 48 hours, otherwise the prize is drawn again.', 'Prize discounts are single-use, valid until 31/1/2027, and cannot be combined with other discounts.']
+  }
+};
+const T = (k) => TX[lang][k];
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pname = (p) => p ? (lang === 'ar' ? p.ar : p.en) : '';
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(t._h); t._h=setTimeout(()=>t.style.opacity=0,2600); }
+function toggleLang(){ lang = lang === 'ar' ? 'en' : 'ar'; try{ localStorage.setItem('sketchy_lang', lang); }catch(e){} applyLang(); renderAll(); }
+function applyLang(){
+  const r=document.getElementById('htmlRoot'); r.lang=lang; r.dir= lang==='ar'?'rtl':'ltr';
+  document.getElementById('langBtn').textContent = lang==='ar' ? 'EN' : 'AR';
+  document.title = lang==='ar' ? 'سحب الميلاد — Workshop Center' : 'Christmas Giveaway — Workshop Center';
+}
+
+function status(){
+  if (!S.gw) return 'soon';
+  const st = S.gw.status || 'open';
+  if (st === 'open' && Date.now() > GW.closesAt.getTime()) return 'closing';
+  return st; // open | closed | live | done
+}
+
+/* ---------- static parts ---------- */
+function renderStatic(){
+  document.getElementById('hTitle').innerHTML = T('title');
+  document.getElementById('hSub').textContent = T('sub');
+  document.getElementById('badges').innerHTML =
+    `<span class="text-sm font-bold px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">${T('free')}</span>
+     <span class="text-sm font-bold px-3 py-1 rounded-full bg-red-500/10 text-red-300 border border-red-500/30">${T('live')}</span>`;
+  document.getElementById('prizesTitle').innerHTML = T('prizesT');
+  document.getElementById('prizes').innerHTML = GW.prizes.map(p => `
+    <div class="${p.id<=3?'card-gold':'card'} p-4 flex items-center gap-4">
+      <div class="num w-11 h-11 shrink-0 rounded-xl flex items-center justify-center font-black text-lg ${p.id<=3?'bg-gold':'bg-zinc-800 gold'}">${p.id}</div>
+      <div><p class="font-black text-lg leading-snug">${esc(pname(p))}</p>${p.id===1?`<p class="text-xs gold font-bold">${T('grand')}</p>`:''}</div>
+    </div>`).join('');
+  document.getElementById('consolation').innerHTML = T('cons');
+  document.getElementById('howTitle').textContent = T('howT');
+  document.getElementById('how').innerHTML = T('how').map((h,i)=>`<li class="flex gap-3 items-start"><span class="num w-8 h-8 shrink-0 rounded-full border-2 border-amber-400 gold font-black flex items-center justify-center">${i+1}</span><span class="pt-1">${esc(h)}</span></li>`).join('');
+  document.getElementById('tixTitle').textContent = T('tixT');
+  document.getElementById('tix').innerHTML = Object.entries(GW.ticketsByLevel).map(([l,n])=>`<div class="rounded-2xl border border-white/10 text-center py-3"><p class="text-xs font-bold text-zinc-400">${l}</p><p class="text-4xl font-black">${n}</p><p class="text-[11px] text-zinc-500" dir="${lang==='ar'?'rtl':'ltr'}">${n===1?T('card1'):n===2?T('card2'):T('cardN')}</p></div>`).join('');
+  document.getElementById('tixNote').textContent = T('tixNote');
+  document.getElementById('termsTitle').textContent = T('termsT');
+  document.getElementById('terms').innerHTML = T('terms').map(t=>`<li>${esc(t)}</li>`).join('');
+  document.getElementById('accBtn').textContent = S.user ? T('acc') : T('login');
+  document.getElementById('accBtn').href = S.user ? 'account.html' : 'login.html?redirect=' + encodeURIComponent('giveaway.html');
+}
+
+/* ---------- countdown + hero buttons ---------- */
+function renderHero(){
+  const st = status();
+  const target = (st === 'open' || st === 'soon') ? GW.closesAt : GW.drawAt;
+  const showCd = st !== 'live' && st !== 'done' && Date.now() < target.getTime();
+  document.getElementById('cdLabel').textContent = showCd ? (target === GW.closesAt ? T('cdOpen') : T('cdDraw')) : '';
+  let ms = Math.max(0, target - Date.now());
+  const parts = [[Math.floor(ms/864e5),'d'],[Math.floor(ms/36e5)%24,'h'],[Math.floor(ms/6e4)%60,'m'],[Math.floor(ms/1e3)%60,'s']];
+  document.getElementById('countdown').innerHTML = showCd ? parts.map(([v,k])=>`<div class="tile"><div class="text-4xl md:text-5xl font-black gold leading-none">${String(v).padStart(2,'0')}</div><div class="text-xs text-zinc-400 mt-1 font-[Cairo]">${T(k)}</div></div>`).join('') : '';
+  const ctas = [];
+  if (st === 'open' && !S.entry) ctas.push(`<a href="#meSec" class="btn bg-gold">${T('join')}</a>`);
+  ctas.push(`<a href="#liveSec" onclick="document.getElementById('liveSec').classList.remove('hidden')" class="btn border border-amber-500/50 gold">${T('toLive')}</a>`);
+  document.getElementById('heroCtas').innerHTML = ctas.join('');
+}
+
+/* ---------- participant panel ---------- */
+function inviteLink(){ return location.origin + location.pathname.replace(/[^/]*$/, '') + 'giveaway.html?ref=' + encodeURIComponent((S.me && S.me.studentId) || ''); }
+
+function renderMe(){
+  const el = document.getElementById('meSec'); const st = status();
+  if (!S.gwLoaded) { el.innerHTML = ''; return; }
+  if (st === 'soon') { el.innerHTML = `<div class="card p-6 text-zinc-300">${T('soon')}</div>`; return; }
+  if (!S.user) {
+    const back = encodeURIComponent('giveaway.html' + location.search);
+    el.innerHTML = `<div class="card-gold p-6"><p class="text-lg mb-4">${T('needLogin')}</p><div class="flex flex-wrap gap-3"><a class="btn bg-gold" href="login.html?redirect=${back}">${T('login')}</a><a class="btn border border-amber-500/50 gold" href="signup.html?redirect=${back}">${T('signup')}</a></div></div>`;
+    return;
+  }
+  if (!S.entryLoaded) { el.innerHTML = ''; return; }
+  if (!S.entry) {
+    if (st !== 'open') { el.innerHTML = `<div class="card p-6 text-zinc-300">${T('closed')}</div>`; return; }
+    const ref = new URLSearchParams(location.search).get('ref') || '';
+    el.innerHTML = `
+    <div class="card-gold p-6 max-w-2xl">
+      <h2 class="text-2xl font-black mb-4">${T('formTitle')}</h2>
+      <div class="flex flex-wrap gap-2 mb-5">
+        <a href="https://www.instagram.com/workshop.centre/" target="_blank" rel="noopener" class="text-sm font-bold px-4 py-2 rounded-xl border border-amber-500/40 gold">${T('followIg')}</a>
+        <a href="https://www.facebook.com/workshop.center.by.sc" target="_blank" rel="noopener" class="text-sm font-bold px-4 py-2 rounded-xl border border-amber-500/40 gold">${T('followFb')}</a>
+      </div>
+      <label class="block text-sm text-zinc-300 mb-1">${T('ig')}</label><input id="fIg" class="inp mb-4" dir="ltr" placeholder="${T('igPh')}">
+      <label class="block text-sm text-zinc-300 mb-1">${T('fb')}</label><input id="fFb" class="inp mb-4" placeholder="${T('fbPh')}">
+      <label class="block text-sm text-zinc-300 mb-1">${T('inv')}</label><input id="fInv" class="inp mb-4" dir="ltr" inputmode="tel" placeholder="${T('invPh')}">
+      <input id="fRef" type="hidden" value="${esc(ref)}">
+      <label class="flex gap-3 items-start text-sm text-zinc-300 mb-5 cursor-pointer"><input id="fAgree" type="checkbox" class="mt-1 w-5 h-5 accent-amber-400"><span>${T('agree')}</span></label>
+      <button id="fBtn" onclick="submitJoin()" class="btn bg-gold w-full text-lg">${T('submit')}</button>
+      <p id="fErr" class="text-red-400 text-sm mt-3 hidden"></p>
+    </div>`;
+    return;
+  }
+  const e = S.entry, pts = (S.me && S.me.points) || 0;
+  const lvl = computeLevel(pts), nxt = nextLevel(pts), base = gwLevelTickets(pts);
+  const tickets = e.tickets || null;
+  const ok = e.igVerified && e.fbVerified;
+  const head = e.excluded ? `<div class="rounded-2xl p-4 bg-red-500/10 border border-red-500/30 text-red-300 font-bold">${T('excluded')}</div>`
+    : ok ? `<div class="rounded-2xl p-4 bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-bold">✓ ${T('youIn')}</div>`
+         : `<div class="rounded-2xl p-4 bg-amber-500/10 border border-amber-500/30 text-amber-200 font-bold">${T('pending')}</div>`;
+  const chip = (lbl, v) => `<span class="text-sm font-bold px-3 py-1.5 rounded-xl ${v?'bg-emerald-500/10 text-emerald-300':'bg-zinc-800 text-zinc-400'}">${lbl}: ${v?T('verified'):T('waiting')}</span>`;
+  const tixHtml = tickets && tickets.length
+    ? `<div class="flex flex-wrap gap-2 justify-center num" dir="ltr">${tickets.map(t=>`<span class="px-4 py-2 rounded-xl border-2 border-dashed border-amber-400/60 gold font-black text-2xl">${gwTicketLabel(t)}</span>`).join('')}</div>`
+    : `<p class="text-center text-4xl font-black gold">${T('tixNow')(base + S.refCount)}</p><p class="text-center text-xs text-zinc-500 mt-2">${T('tixCalc')}</p>`;
+  el.innerHTML = `
+  <div class="grid md:grid-cols-2 gap-5">
+    <div class="card-gold p-6 space-y-4">
+      ${head}
+      <div class="flex flex-wrap gap-2">${chip(T('igOk'), e.igVerified)}${chip(T('fbOk'), e.fbVerified)}</div>
+      <div><p class="text-center text-zinc-400 text-sm mb-2">${T('yourTix')}</p>${tixHtml}</div>
+      <p class="text-sm text-zinc-300">${T('levelLine')(lvl.name, base)}<br>${T('refLine')(S.refCount)}</p>
+      ${nxt && !tickets ? `<div><p class="text-sm font-bold mb-2">${T('nextLvl')(nxt.min - pts, nxt.name, GW.ticketsByLevel[nxt.name])}</p><div class="h-2.5 rounded-full bg-zinc-800 overflow-hidden"><div class="h-full bg-amber-400 rounded-full" style="width:${Math.min(100, Math.round((pts - lvl.min) / (nxt.min - lvl.min) * 100))}%"></div></div></div>` : ''}
+    </div>
+    <div class="card p-6 space-y-4">
+      <h3 class="text-xl font-black">${T('more')}</h3>
+      <p class="text-zinc-300">${T('invite')}</p>
+      <div class="inp text-sm text-zinc-400 truncate" dir="ltr">${esc(inviteLink())}</div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="copyInvite()" class="btn bg-gold">${T('copy')}</button>
+        <a class="btn border border-emerald-500/40 text-emerald-300" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(T('inviteMsg')(inviteLink()))}">${T('wa')}</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function submitJoin(){
+  const ig = document.getElementById('fIg').value.trim(), fb = document.getElementById('fFb').value.trim();
+  const inv = document.getElementById('fInv').value.trim(), ref = document.getElementById('fRef').value.trim();
+  const err = document.getElementById('fErr'), btn = document.getElementById('fBtn');
+  err.classList.add('hidden');
+  if (!ig || !fb || !document.getElementById('fAgree').checked) { err.textContent = T('needAll'); err.classList.remove('hidden'); return; }
+  btn.disabled = true;
+  try {
+    await gwJoin({ instagram: ig, facebook: fb, inviterPhone: inv, inviterStudentId: ref });
+    toast(T('joined'));
+    await loadEntry();
+  } catch (e) {
+    console.error('join error', e);
+    err.textContent = T('errJoin'); err.classList.remove('hidden'); btn.disabled = false;
+  }
+}
+function copyInvite(){ const l = inviteLink(); (navigator.clipboard ? navigator.clipboard.writeText(l) : Promise.reject()).then(()=>toast(T('copied'))).catch(()=>prompt('', l)); }
+
+/* ---------- live draw ---------- */
+function renderLive(){
+  const sec = document.getElementById('liveSec'); const st = status();
+  const show = st === 'live' || st === 'done' || (st === 'closed' && Date.now() > GW.drawAt.getTime() - 30*60e3);
+  if (show) sec.classList.remove('hidden');
+  document.getElementById('liveTitle').textContent = T('liveTitle');
+  document.getElementById('livePillT').textContent = st === 'done' ? T('liveDone') : T('livePill');
+  document.getElementById('livePill').className = 'text-sm font-black px-4 py-1.5 rounded-full flex items-center gap-2 ' + (st === 'live' ? 'bg-red-600 text-white' : 'bg-zinc-800 text-zinc-300');
+  document.getElementById('winnersTitle').textContent = T('winnersT');
+  document.getElementById('reelNote').textContent = T('reelNote');
+  const wins = (S.gw && S.gw.winners) || [];
+  const order = GW.prizes.slice().sort((a,b)=>b.id-a.id); // 10 .. 1
+  document.getElementById('winners').innerHTML = order.map(p => {
+    const w = wins.find(x => x.prizeId === p.id);
+    const hidden = w && S.animating && S.gw.current && S.gw.current.prizeId === p.id;
+    return `<div class="${w && !hidden ? 'card-gold' : 'card border-dashed'} p-3 flex items-center gap-3">
+      <span class="num w-9 h-9 shrink-0 rounded-lg flex items-center justify-center font-black ${w && !hidden?'bg-gold':'bg-zinc-800 text-zinc-400'}">${p.id}</span>
+      <div class="min-w-0"><p class="font-black truncate ${w && !hidden?'':'text-zinc-500'}" dir="auto">${w && !hidden ? esc(w.name) + ' <span class="num text-xs gold">' + gwTicketLabel(w.ticket) + '</span>' : T('soonW')}</p><p class="text-xs text-zinc-500 truncate">${esc(pname(p))}</p></div></div>`;
+  }).join('');
+  const cur = S.gw && S.gw.current;
+  if (!S.animating) {
+    document.getElementById('curPrize').textContent = cur ? T('wonFor')(pname(gwPrize(cur.prizeId))) : T('waitDraw');
+    if (cur) showReelStatic(cur); else idleReel();
+  }
+}
+function poolNames(){ const p = (S.gw && S.gw.pool) || []; return p.length ? p : [{t:1,n:'— — —'}]; }
+function rowHtml(item, win){ return `<div class="reel-row${win?' win':''}">${esc(item.n)} · ${gwTicketLabel(item.t)}</div>`; }
+function idleReel(){
+  const p = poolNames(); const reel = document.getElementById('reel'); let h='';
+  for (let i=0;i<5;i++) h += rowHtml(p[gwRandomInt(p.length)], false);
+  reel.style.transition='none'; reel.style.transform = 'translateY(0px)'; reel.innerHTML = h;
+}
+function showReelStatic(cur){
+  const p = poolNames(); const reel = document.getElementById('reel'); let h='';
+  for (let i=0;i<2;i++) h += rowHtml(p[gwRandomInt(p.length)], false);
+  h += rowHtml({n:cur.name, t:cur.ticket}, true);
+  for (let i=0;i<2;i++) h += rowHtml(p[gwRandomInt(p.length)], false);
+  reel.style.transition='none'; reel.style.transform = 'translateY(0px)'; reel.innerHTML = h;
+}
+function animateDraw(cur){
+  S.animating = true; renderLive();
+  document.getElementById('curPrize').textContent = T('drawingFor')(pname(gwPrize(cur.prizeId)));
+  const p = poolNames(), reel = document.getElementById('reel'), N = 46, ROW = 66;
+  let h = ''; for (let i=0;i<N;i++) h += rowHtml(p[gwRandomInt(p.length)], false);
+  h += `<div class="reel-row" id="winRow">${esc(cur.name)} · ${gwTicketLabel(cur.ticket)}</div>`;
+  for (let i=0;i<2;i++) h += rowHtml(p[gwRandomInt(p.length)], false);
+  reel.style.transition = 'none'; reel.style.transform = 'translateY(0px)'; reel.innerHTML = h;
+  const winTop = N * ROW, centre = 330/2 - ROW/2;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    reel.style.transition = reduced ? 'none' : 'transform 7s cubic-bezier(.12,.7,.08,1)';
+    reel.style.transform = `translateY(${-(winTop - centre)}px)`;
+  }));
+  setTimeout(()=>{
+    document.getElementById('winRow').classList.add('win');
+    document.getElementById('curPrize').textContent = T('wonFor')(pname(gwPrize(cur.prizeId)));
+    S.animating = false; renderLive();
+    // keep the reel where it stopped (renderLive would rebuild it otherwise)
+    if (!reduced) confetti();
+    if (S.entry && S.entry.tickets && S.entry.tickets.indexOf(cur.ticket) !== -1) toast(T('youWon'));
+  }, reduced ? 300 : 7300);
+}
+function confetti(){
+  const colors=['#e9c55a','#dc2626','#4ade80','#60a5fa','#fde68a'];
+  for(let i=0;i<70;i++){ const c=document.createElement('div'); c.className='confetti'; c.style.left=Math.random()*100+'vw'; c.style.background=colors[i%5]; c.style.animationDuration=(2.5+Math.random()*2.5)+'s'; c.style.animationDelay=(Math.random()*.6)+'s'; document.body.appendChild(c); setTimeout(()=>c.remove(),6000); }
+}
+
+/* viewers: signed-in viewers ping every 25s while the draw is live; shown only above a threshold */
+let viewerTimer = null;
+function startViewers(){
+  if (viewerTimer) return;
+  const tick = async () => {
+    if (status() !== 'live') return;
+    try { if (S.user) await gwRef().collection('viewers').doc(S.user.uid).set({ at: firebase.firestore.FieldValue.serverTimestamp() }); } catch(e){}
+    try {
+      const since = firebase.firestore.Timestamp.fromMillis(Date.now() - 60e3);
+      const snap = await gwRef().collection('viewers').where('at','>',since).count().get();
+      const n = snap.data().count, v = document.getElementById('viewers');
+      if (n >= GW.minViewersToShow) { v.textContent = T('viewers')(n); v.classList.remove('hidden'); } else v.classList.add('hidden');
+    } catch(e) { document.getElementById('viewers').classList.add('hidden'); }
+  };
+  tick(); viewerTimer = setInterval(tick, 25000);
+}
+
+/* ---------- data ---------- */
+async function loadEntry(){
+  if (!S.user) { S.entry = null; S.entryLoaded = true; return renderAll(); }
+  try { const d = await gwRef().collection('entries').doc(S.user.uid).get(); S.entry = d.exists ? d.data() : null; } catch(e){ S.entry = null; }
+  try { const r = await gwRef().collection('entries').doc(S.user.uid).collection('referrals').get(); S.refCount = r.size; } catch(e){ S.refCount = 0; }
+  S.entryLoaded = true; renderAll();
+}
+function renderAll(){ renderStatic(); renderHero(); renderMe(); renderLive(); }
+
+applyLang(); renderAll();
+gwRef().onSnapshot(doc => {
+  S.gw = doc.exists ? doc.data() : null; S.gwLoaded = true;
+  const cur = S.gw && S.gw.current;
+  const firstLoad = S.lastSeq === null;
+  const seq = cur ? cur.seq : 0;
+  if (!firstLoad && cur && seq !== S.lastSeq) { S.lastSeq = seq; animateDraw(cur); }
+  else S.lastSeq = seq;
+  if (status() === 'live') startViewers();
+  if (S.entry && S.gw && S.gw.status !== 'open' && !S.entry.tickets && S.reloadedFor !== S.gw.status) { S.reloadedFor = S.gw.status; loadEntry(); } // tickets just assigned
+  renderAll();
+}, err => { console.error(err); S.gwLoaded = true; renderAll(); });
+auth.onAuthStateChanged(async user => {
+  S.user = user; S.entryLoaded = false;
+  S.me = user ? await getCurrentStudentData().catch(()=>null) : null;
+  loadEntry();
+});
+setInterval(renderHero, 1000);
+</script>
+<script src="christmas.js" defer></script>
+</body>
+</html>

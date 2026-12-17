@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>سحب الميلاد — لوحة الإدارة</title>
+<link rel="icon" type="image/png" href="favicon w.png">
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<style>
+  body{color-scheme:dark;font-family:'Cairo',sans-serif;background:#08080a;color:#e4e4e7}
+  .num{font-family:'Inter',sans-serif}
+  .gold{color:#e9c55a}.bg-gold{background:#e9c55a;color:#0a0a0f}
+  .card{background:rgba(18,18,22,.8);border:1px solid rgba(233,197,90,.18);border-radius:18px}
+  .btn{display:inline-flex;align-items:center;gap:6px;font-weight:800;border-radius:12px;padding:9px 16px;font-size:13px}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .chk{width:20px;height:20px;accent-color:#22c55e;cursor:pointer}
+  th{font-size:12px;color:#a1a1aa;font-weight:700;text-align:start;padding:8px}
+  td{padding:8px;font-size:13px;border-top:1px solid rgba(255,255,255,.06);vertical-align:middle}
+</style>
+</head>
+<body class="min-h-screen px-4 md:px-6 py-8 max-w-7xl mx-auto">
+
+<div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+  <div>
+    <h1 class="text-2xl md:text-3xl font-black text-white">🎁 سحب الميلاد</h1>
+    <p class="text-zinc-400 text-xs mt-1">المشاركة تُغلق 23/12 الساعة 11:59 ليلًا — السحب 24/12 الساعة 8:00 مساءً (بيروت)</p>
+  </div>
+  <div class="flex gap-2">
+    <a href="giveaway.html" target="_blank" class="btn border border-amber-500/30 gold">فتح صفحة السحب ↗</a>
+    <a href="sc-team-dashboard.html" class="btn border border-amber-500/30 gold">رجوع للوحة التحكم</a>
+  </div>
+</div>
+
+<!-- Stage -->
+<div class="card p-5 mb-5">
+  <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+    <p class="font-black text-white">المرحلة الحالية: <span id="stageName" class="gold"></span></p>
+    <div id="stats" class="flex gap-4 text-sm num"></div>
+  </div>
+  <div id="stageBtns" class="flex flex-wrap gap-2"></div>
+  <p id="stageHelp" class="text-zinc-400 text-xs mt-3 leading-6"></p>
+</div>
+
+<!-- Draw -->
+<div id="drawCard" class="card p-5 mb-5 hidden">
+  <p class="font-black text-white mb-3">🎰 السحب المباشر</p>
+  <div class="flex flex-wrap items-center gap-3">
+    <button id="drawBtn" onclick="drawNext()" class="btn bg-gold text-base px-6 py-3"></button>
+    <span id="drawInfo" class="text-sm text-zinc-300"></span>
+  </div>
+  <p class="text-zinc-500 text-xs mt-2">الاسم بيطلع عند كل الطلاب اللي فاتحين صفحة السحب، مع حركة 7 ثواني. استنّى تخلص الحركة قبل ما تسحب الجائزة الجاية.</p>
+</div>
+
+<!-- Winners -->
+<div id="winCard" class="card p-5 mb-5 hidden">
+  <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+    <p class="font-black text-white">🏆 الفائزون وتسليم الجوائز</p>
+    <button id="consBtn" onclick="giveConsolation()" class="btn border border-emerald-500/40 text-emerald-300">منح خصم 15% لكل المشاركين غير الفائزين</button>
+  </div>
+  <div id="winners" class="space-y-2"></div>
+</div>
+
+<!-- Entries -->
+<div class="card p-5">
+  <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+    <p class="font-black text-white">👥 المشاركون</p>
+    <div class="flex flex-wrap gap-2">
+      <button onclick="loadAll()" class="btn border border-white/10 text-zinc-300">🔄 تحديث</button>
+      <button onclick="exportCsv()" class="btn border border-white/10 text-zinc-300">⬇️ تنزيل Excel (CSV)</button>
+    </div>
+  </div>
+  <div class="flex flex-wrap gap-2 mb-3" id="tabs"></div>
+  <input id="search" oninput="renderEntries()" placeholder="🔍 بحث بالاسم، الرقم، الهاتف، إنستغرام…" class="w-full rounded-xl px-4 py-2.5 text-sm text-white bg-black/40 border border-amber-500/25 mb-3">
+  <p class="text-zinc-500 text-xs mb-3">افتح حساب إنستغرام من الرابط وتأكد إنو عامل فولو، وعلّم ✓. نفس الشي لفيسبوك. اللي ما بيستوفي الشروط اضغط "استبعاد".</p>
+  <div class="overflow-x-auto"><table class="w-full min-w-[1000px]"><thead><tr>
+    <th>#</th><th>الطالب</th><th>الهاتف</th><th>المستوى</th><th>إنستغرام</th><th>فيسبوك</th><th>✓ IG</th><th>✓ FB</th><th>دعاه</th><th>دعا</th><th>البطاقات</th><th></th>
+  </tr></thead><tbody id="rows"><tr><td colspan="12" class="text-zinc-500">جاري التحميل…</td></tr></tbody></table></div>
+</div>
+
+<div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90] bg-[#13131a] border border-amber-500/50 text-white text-sm font-bold px-5 py-3 rounded-2xl opacity-0 pointer-events-none transition-opacity"></div>
+
+<script src="firebase-init.js"></script>
+<script src="giveaway.js"></script>
+<script>
+requireAdmin();
+const STAGES = { none:'لم يُفتح بعد', open:'المشاركة مفتوحة', closed:'المشاركة مغلقة — البطاقات موزّعة', live:'البث المباشر شغّال', done:'انتهى السحب' };
+let gw = null, entries = [], students = {}, priv = { map: {}, winners: {} }, filter = 'all', busy = false;
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){ const t=document.getElementById('toast'); t.textContent=m; t.style.opacity=1; clearTimeout(t._h); t._h=setTimeout(()=>t.style.opacity=0,2800); }
+function stage(){ return gw ? (gw.status || 'open') : 'none'; }
+const privRef = (id) => gwRef().collection('private').doc(id);
+
+function waNum(phone){
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.length === 8) d = '961' + d;
+  else if (d.length === 9 && d.startsWith('0')) d = '961' + d.slice(1);
+  return d;
+}
+function refCounts(){ const c = {}; entries.forEach(e => { if (e.referredByUid) c[e.referredByUid] = (c[e.referredByUid] || 0) + 1; }); return c; }
+function eligible(e){ return e.igVerified && e.fbVerified && !e.excluded; }
+function friendCounts(e){ // friend is new (account created after the giveaway started) and eligible
+  const st = students[e.uid]; const created = st && st.createdAt && st.createdAt.toDate ? st.createdAt.toDate() : null;
+  return eligible(e) && created && created >= GW.startsAt;
+}
+
+/* ---------- load ---------- */
+async function loadAll(){
+  try {
+    const [es, ss, pm, pw] = await Promise.all([
+      gwRef().collection('entries').get(),
+      getAllStudents(true),
+      privRef('map').get(), privRef('winners').get()
+    ]);
+    entries = es.docs.map(d => d.data()).sort((a,b) => ((a.joinedAt && a.joinedAt.toMillis()) || 0) - ((b.joinedAt && b.joinedAt.toMillis()) || 0));
+    students = {}; ss.forEach(s => students[s.uid] = s);
+    priv.map = pm.exists ? (pm.data().tickets || {}) : {};
+    priv.winners = pw.exists ? pw.data() : {};
+  } catch (e) { console.error(e); toast('خطأ بالتحميل: ' + e.message); }
+  renderAll();
+}
+gwRef().onSnapshot(d => { gw = d.exists ? d.data() : null; renderAll(); });
+
+/* ---------- stage controls ---------- */
+function renderStage(){
+  const st = stage();
+  document.getElementById('stageName').textContent = STAGES[st];
+  const elig = entries.filter(eligible).length;
+  document.getElementById('stats').innerHTML =
+    `<span>مشاركين: <b class="gold">${entries.length}</b></span><span>مقبولين: <b class="text-emerald-400">${elig}</b></span><span>بطاقات: <b class="gold">${(gw && gw.ticketCount) || '—'}</b></span>`;
+  const B = [];
+  if (st === 'none') B.push(`<button class="btn bg-gold" onclick="initGw()">🚀 فتح السحب للطلاب</button>`);
+  if (st === 'open') B.push(`<button class="btn bg-gold" onclick="freeze()">🔒 إغلاق المشاركة وتوزيع البطاقات</button>`);
+  if (st === 'closed') B.push(`<button class="btn bg-red-600 text-white" onclick="setStatus('live')">🔴 بدء البث المباشر</button>`, `<button class="btn border border-white/10 text-zinc-300" onclick="freeze()">↻ إعادة توزيع البطاقات</button>`, `<button class="btn border border-white/10 text-zinc-300" onclick="setStatus('open')">فتح المشاركة من جديد</button>`);
+  if (st === 'live') B.push(`<button class="btn border border-white/10 text-zinc-300" onclick="setStatus('done')">⏹ إنهاء البث</button>`);
+  if (st === 'done') B.push(`<button class="btn border border-white/10 text-zinc-300" onclick="setStatus('live')">↻ رجوع للبث</button>`);
+  document.getElementById('stageBtns').innerHTML = B.join('');
+  const help = {
+    none: 'قبل ما تفتح، صفحة السحب بتقول "لم يُفتح بعد". بس تكبس فتح، الطلاب بيقدروا يشاركوا.',
+    open: 'تحقق من المتابعة بالجدول تحت. بعد 23/12 الساعة 11:59، اكبس "إغلاق المشاركة": بيحسب البطاقات (المستوى + الأصدقاء الجدد المقبولين) وبيعطي كل طالب أرقامه.',
+    closed: 'البطاقات موزّعة وظاهرة للطلاب بحساباتهن. لما يجي وقت السحب، اكبس "بدء البث المباشر".',
+    live: 'اسحب الجوائز من 10 لـ 1. كل سحبة بتطلع عند كل الطلاب مباشرة.',
+    done: 'سلّم الجوائز من قسم الفائزين، وبعدها امنح خصم الـ15% للباقيين.'
+  }[st];
+  document.getElementById('stageHelp').textContent = help;
+}
+async function initGw(){
+  if (!await customConfirm('فتح السحب للطلاب هلّق؟')) return;
+  await gwRef().set({ status: 'open', openedAt: firebase.firestore.FieldValue.serverTimestamp(), winners: [], pool: [] }, { merge: true });
+  toast('✅ السحب مفتوح');
+}
+async function setStatus(s){
+  const msg = { live: 'بدء البث المباشر؟ الطلاب بيشوفوا شاشة السحب.', done: 'إنهاء البث؟', open: 'فتح المشاركة من جديد؟ (البطاقات الموزّعة بتضل لحتى تعيد التوزيع)' }[s];
+  if (msg && !await customConfirm(msg)) return;
+  await gwRef().update({ status: s }); toast('✅ تم');
+}
+
+/* ---------- freeze: compute tickets ---------- */
+async function freeze(){
+  if (busy) return;
+  const elig = entries.filter(eligible);
+  if (!elig.length) { customAlert('ما في ولا مشارك مقبول. علّم ✓ إنستغرام وفيسبوك للمشاركين أول.'); return; }
+  if (!await customConfirm(`توزيع البطاقات على ${elig.length} مشارك مقبول وإغلاق المشاركة؟`)) return;
+  busy = true;
+  try {
+    await loadAll();
+    const elig2 = entries.filter(eligible);
+    const bonus = {}; elig2.filter(friendCounts).forEach(f => { if (f.referredByUid) bonus[f.referredByUid] = (bonus[f.referredByUid] || 0) + 1; });
+    let n = 0; const pool = [], map = {}, perUid = {};
+    for (const e of elig2) {
+      const pts = (students[e.uid] && students[e.uid].points) || 0;
+      const count = gwLevelTickets(pts) + (bonus[e.uid] || 0);
+      const nums = []; for (let i = 0; i < count; i++) { n++; nums.push(n); pool.push({ t: n, n: gwMaskName(e.name) }); map[n] = e.uid; }
+      perUid[e.uid] = { tickets: nums, levelAtClose: computeLevel(pts).name, bonus: bonus[e.uid] || 0 };
+    }
+    const all = entries.map(e => [e.uid, perUid[e.uid] || { tickets: [], levelAtClose: null, bonus: 0 }]);
+    for (let i = 0; i < all.length; i += 400) {
+      const b = db.batch();
+      all.slice(i, i + 400).forEach(([uid, v]) => b.update(gwRef().collection('entries').doc(uid), v));
+      await b.commit();
+    }
+    await privRef('map').set({ tickets: map });
+    await gwRef().update({ status: 'closed', pool, ticketCount: n, entryCount: elig2.length, closedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    toast(`✅ توزّعت ${n} بطاقة على ${elig2.length} مشارك`);
+    await loadAll();
+  } catch (e) { console.error(e); customAlert('صار خطأ: ' + e.message); }
+  busy = false;
+}
+
+/* ---------- draw ---------- */
+const ORDER = GW.prizes.slice().sort((a,b) => b.id - a.id);
+function nextPrize(){ const w = (gw && gw.winners) || []; return ORDER.find(p => !w.some(x => x.prizeId === p.id)); }
+function renderDraw(){
+  const st = stage(); const card = document.getElementById('drawCard');
+  card.classList.toggle('hidden', !(st === 'live' || st === 'done'));
+  const p = nextPrize(); const btn = document.getElementById('drawBtn');
+  btn.textContent = p ? `اسحب الجائزة ${p.id}: ${p.ar}` : '✅ انسحبت كل الجوائز';
+  btn.disabled = !p || st !== 'live' || busy;
+  const cur = gw && gw.current;
+  document.getElementById('drawInfo').innerHTML = cur ? `آخر سحبة: <b class="gold">${esc(cur.name)}</b> <span class="num">${gwTicketLabel(cur.ticket)}</span> — ${esc(gwPrize(cur.prizeId).ar)}` : '';
+}
+async function drawNext(){
+  const p = nextPrize(); if (!p || busy) return;
+  busy = true; renderDraw();
+  try {
+    const fresh = await gwRef().get(); gw = fresh.data();
+    const pw = await privRef('winners').get(); priv.winners = pw.exists ? pw.data() : {};
+    if (!Object.keys(priv.map).length) { const pm = await privRef('map').get(); priv.map = pm.exists ? (pm.data().tickets || {}) : {}; }
+    const blocked = new Set([...Object.values(priv.winners).filter(w => w && w.uid).map(w => w.uid), ...((priv.winners.forfeited) || [])]);
+    const cands = (gw.pool || []).filter(x => priv.map[x.t] && !blocked.has(priv.map[x.t]));
+    if (!cands.length) { customAlert('ما ضل حدا يربح (كل المشاركين ربحوا جوائز).'); busy = false; renderDraw(); return; }
+    const pick = cands[gwRandomInt(cands.length)], uid = priv.map[pick.t];
+    const e = entries.find(x => x.uid === uid) || {};
+    await privRef('winners').set({ ['p' + p.id]: { uid, ticket: pick.t, name: e.name || '', phone: e.phone || '', delivered: false } }, { merge: true });
+    const winners = (gw.winners || []).concat([{ prizeId: p.id, ticket: pick.t, name: pick.n }]);
+    await gwRef().update({ winners, current: { prizeId: p.id, ticket: pick.t, name: pick.n, seq: ((gw.current && gw.current.seq) || 0) + 1, at: Date.now() } });
+    const pw2 = await privRef('winners').get(); priv.winners = pw2.data();
+  } catch (e) { console.error(e); customAlert('صار خطأ بالسحب: ' + e.message); }
+  setTimeout(() => { busy = false; renderAll(); }, 7500); // wait for the students' animation
+  renderAll();
+}
+async function redraw(prizeId){
+  if (!await customConfirm(`إعادة سحب الجائزة ${prizeId}؟ الفائز الحالي بيتشال وما بيدخل السحب مرة تانية.`)) return;
+  const w = priv.winners['p' + prizeId]; const forfeited = (priv.winners.forfeited || []).concat(w ? [w.uid] : []);
+  await privRef('winners').set({ ['p' + prizeId]: firebase.firestore.FieldValue.delete(), forfeited }, { merge: true });
+  const fresh = (await gwRef().get()).data();
+  await gwRef().update({ winners: (fresh.winners || []).filter(x => x.prizeId !== prizeId) });
+  const pw = await privRef('winners').get(); priv.winners = pw.data() || {};
+  if (stage() !== 'live') await gwRef().update({ status: 'live' });
+  toast('اسحب الجائزة من جديد من زر السحب'); renderAll();
+}
+
+/* ---------- winners + delivery ---------- */
+function prizeMsg(p){
+  if (p.kind === 'points') return `🎁 تهانينا! فزت في سحب الميلاد بجائزة ${p.ar}، وأُضيفت النقاط إلى حسابك.`;
+  if (p.kind === 'discount') return `🎁 تهانينا! فزت في سحب الميلاد بجائزة ${p.ar}. يُطبَّق الخصم تلقائيًا عند تسجيلك، وهو صالح لاستخدام واحد حتى 31/1/2027.`;
+  return `🎁 تهانينا! فزت في سحب الميلاد بجائزة ${p.ar}. سيتواصل معك فريقنا قريبًا لترتيب التفاصيل.`;
+}
+function renderWinners(){
+  const st = stage(); const card = document.getElementById('winCard');
+  const list = ORDER.map(p => ({ p, w: priv.winners['p' + p.id] })).filter(x => x.w);
+  card.classList.toggle('hidden', !list.length && st !== 'done');
+  document.getElementById('consBtn').disabled = !!(gw && gw.consolationGiven) || st !== 'done';
+  if (gw && gw.consolationGiven) document.getElementById('consBtn').textContent = `✅ انمنح خصم 15% (${gw.consolationGiven})`;
+  document.getElementById('winners').innerHTML = list.map(({ p, w }) => {
+    const wa = `https://wa.me/${waNum(w.phone)}?text=${encodeURIComponent('مرحبًا ' + (w.name || '').split(' ')[0] + '، ' + prizeMsg(p).replace('🎁 ', '') + ' — Workshop Center')}`;
+    return `<div class="rounded-xl bg-black/30 border ${w.delivered ? 'border-emerald-500/30' : 'border-amber-500/30'} p-3 flex flex-wrap items-center gap-3">
+      <span class="num w-9 h-9 rounded-lg bg-gold font-black flex items-center justify-center">${p.id}</span>
+      <div class="flex-1 min-w-[200px]"><p class="font-black text-white">${esc(w.name)} <span class="num text-xs gold">${gwTicketLabel(w.ticket)}</span></p><p class="text-xs text-zinc-400">${esc(p.ar)} · <span dir="ltr">${esc(w.phone)}</span></p></div>
+      <a class="btn border border-emerald-500/40 text-emerald-300" target="_blank" rel="noopener" href="${wa}">واتساب</a>
+      ${w.delivered ? '<span class="text-emerald-400 text-sm font-bold">✅ تسلّم</span>' : `<button class="btn bg-gold" onclick="deliver(${p.id})">تسليم الجائزة + إشعار</button>`}
+      ${!w.delivered && st === 'live' ? `<button class="btn border border-red-500/30 text-red-300" onclick="redraw(${p.id})">إعادة سحب</button>` : ''}
+    </div>`;
+  }).join('') || '<p class="text-zinc-500 text-sm">لسا ما في فائزين.</p>';
+}
+async function deliver(prizeId){
+  const p = gwPrize(prizeId), w = priv.winners['p' + prizeId];
+  if (!w || w.delivered) return;
+  const what = p.kind === 'points' ? `إضافة ${p.points} نقطة لحسابه` : p.kind === 'discount' ? `إضافة ${p.ar} لحسابه (استخدام واحد حتى 31/1/2027)` : 'إرسال إشعار بالفوز (الجائزة بتنسّقها إنت معه)';
+  if (!await customConfirm(`تسليم الجائزة لـ ${w.name}:\n${what}`)) return;
+  try {
+    if (p.kind === 'points') await addPointsToStudent(w.uid, p.points, 'سحب الميلاد — جائزة ' + p.id);
+    if (p.kind === 'discount') await db.collection('students').doc(w.uid).update({ specialDiscounts: firebase.firestore.FieldValue.arrayUnion({ courseName: p.course, discountPercent: p.pct, expiresAt: GW.prizeExpires, once: true, source: 'giveaway-' + GW.id }) });
+    await addNotification(w.uid, prizeMsg(p), 'account.html');
+    await privRef('winners').set({ ['p' + prizeId]: { ...w, delivered: true, deliveredAt: new Date().toISOString() } }, { merge: true });
+    priv.winners['p' + prizeId].delivered = true; toast('✅ تسلّمت الجائزة وانبعت الإشعار'); renderWinners();
+  } catch (e) { console.error(e); customAlert('صار خطأ: ' + e.message); }
+}
+async function giveConsolation(){
+  const winUids = new Set(Object.values(priv.winners).filter(w => w && w.uid).map(w => w.uid));
+  const targets = entries.filter(e => eligible(e) && !winUids.has(e.uid));
+  if (!targets.length) return;
+  if (!await customConfirm(`منح خصم 15% (استخدام واحد حتى 31/12) مع إشعار لـ ${targets.length} مشارك؟`)) return;
+  const disc = { courseName: '*', discountPercent: GW.consolation.pct, expiresAt: GW.consolation.expires, once: true, source: 'giveaway-' + GW.id };
+  const notif = { id: generateEnrollmentId(), message: '🎁 شكرًا لمشاركتك في سحب الميلاد! حصلت على خصم 15% على أي دورة، يُطبَّق تلقائيًا عند تسجيلك حتى 31/12.', date: new Date().toISOString(), read: false, link: 'account.html' };
+  try {
+    for (let i = 0; i < targets.length; i += 400) {
+      const b = db.batch();
+      targets.slice(i, i + 400).forEach(e => b.update(db.collection('students').doc(e.uid), { specialDiscounts: firebase.firestore.FieldValue.arrayUnion(disc), notifications: firebase.firestore.FieldValue.arrayUnion(notif) }));
+      await b.commit();
+    }
+    await gwRef().update({ consolationGiven: targets.length });
+    toast(`✅ انمنح الخصم لـ ${targets.length} مشارك`);
+  } catch (e) { console.error(e); customAlert('صار خطأ: ' + e.message); }
+}
+
+/* ---------- entries table ---------- */
+function renderTabs(){
+  const c = { all: entries.length, todo: entries.filter(e => !e.excluded && !(e.igVerified && e.fbVerified)).length, ok: entries.filter(eligible).length, out: entries.filter(e => e.excluded).length };
+  const L = { all: 'الكل', todo: 'بانتظار التحقق', ok: 'مقبولين', out: 'مستبعدين' };
+  document.getElementById('tabs').innerHTML = Object.keys(L).map(k => `<button onclick="filter='${k}';renderEntries();renderTabs()" class="btn ${filter===k?'bg-gold':'border border-white/10 text-zinc-300'}">${L[k]} (${c[k]})</button>`).join('');
+}
+function renderEntries(){
+  const q = (document.getElementById('search').value || '').toLowerCase();
+  const rc = refCounts(); const locked = stage() !== 'open' && stage() !== 'none';
+  const list = entries.filter(e => filter === 'all' || (filter === 'todo' && !e.excluded && !(e.igVerified && e.fbVerified)) || (filter === 'ok' && eligible(e)) || (filter === 'out' && e.excluded))
+    .filter(e => !q || [e.name, e.studentId, e.phone, e.instagram, e.facebook].join(' ').toLowerCase().includes(q));
+  document.getElementById('rows').innerHTML = list.map((e, i) => {
+    const st = students[e.uid] || {}; const lvl = computeLevel(st.points || 0).name;
+    const inviter = e.referredByUid ? (students[e.referredByUid] || {}).name || '—' : '';
+    const isNew = st.createdAt && st.createdAt.toDate && st.createdAt.toDate() >= GW.startsAt;
+    return `<tr class="${e.excluded ? 'opacity-40' : ''}">
+      <td class="num text-zinc-500">${i + 1}</td>
+      <td><p class="font-bold text-white">${esc(e.name)}</p><p class="text-[11px] text-zinc-500 num">${esc(e.studentId)}${isNew ? ' · <span class="text-sky-400">حساب جديد</span>' : ''}</p></td>
+      <td dir="ltr" class="text-end num text-xs">${esc(e.phone)}</td>
+      <td class="text-xs">${lvl}</td>
+      <td dir="ltr" class="text-end"><a class="gold underline text-xs" target="_blank" rel="noopener" href="https://www.instagram.com/${encodeURIComponent(e.instagram)}/">@${esc(e.instagram)}</a></td>
+      <td class="text-xs">${esc(e.facebook)}</td>
+      <td><input type="checkbox" class="chk" ${e.igVerified ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="setFlag('${e.uid}','igVerified',this.checked)"></td>
+      <td><input type="checkbox" class="chk" ${e.fbVerified ? 'checked' : ''} ${locked ? 'disabled' : ''} onchange="setFlag('${e.uid}','fbVerified',this.checked)"></td>
+      <td class="text-xs text-zinc-300">${esc(inviter)}${e.inviterPhone && !inviter ? `<span class="text-zinc-500" dir="ltr"> (${esc(e.inviterPhone)} — مش موجود)</span>` : ''}</td>
+      <td class="num text-center">${rc[e.uid] || 0}</td>
+      <td class="num text-xs gold">${(e.tickets || []).map(gwTicketLabel).join(' ') || '—'}</td>
+      <td>${locked ? '' : `<button class="text-xs font-bold ${e.excluded ? 'text-emerald-300' : 'text-red-300'}" onclick="setFlag('${e.uid}','excluded',${!e.excluded})">${e.excluded ? 'إرجاع' : 'استبعاد'}</button>`}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="12" class="text-zinc-500">ما في مشاركين هون.</td></tr>';
+}
+async function setFlag(uid, field, val){
+  try { await gwRef().collection('entries').doc(uid).update({ [field]: val }); const e = entries.find(x => x.uid === uid); if (e) e[field] = val; renderAll(); }
+  catch (e) { customAlert('ما انحفظ: ' + e.message); }
+}
+function exportCsv(){
+  const rc = refCounts();
+  const rows = [['Name','Student ID','Phone','Level','Instagram','Facebook','IG verified','FB verified','Excluded','Invited by','Friends invited','Tickets','Joined']];
+  entries.forEach(e => { const st = students[e.uid] || {}; rows.push([e.name, e.studentId, e.phone, computeLevel(st.points || 0).name, e.instagram, e.facebook, e.igVerified ? 'yes' : 'no', e.fbVerified ? 'yes' : 'no', e.excluded ? 'yes' : 'no', e.referredByUid ? ((students[e.referredByUid] || {}).name || '') : (e.inviterPhone || ''), rc[e.uid] || 0, (e.tickets || []).map(gwTicketLabel).join(' '), e.joinedAt && e.joinedAt.toDate ? e.joinedAt.toDate().toISOString().slice(0, 16).replace('T', ' ') : '']); });
+  const csv = '\ufeff' + rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'giveaway-entries.csv'; a.click();
+}
+
+function renderAll(){ renderStage(); renderDraw(); renderWinners(); renderTabs(); renderEntries(); }
+auth.onAuthStateChanged(u => { if (u && u.email === ADMIN_EMAIL) loadAll(); });
+</script>
+</body>
+</html>

@@ -5,7 +5,11 @@
   var inSeason = (m === 11) || (m === 0 && d <= 7);
   // Pages that never get decorations (exam + team/admin pages). Add a page name here to exclude it.
   var EXCLUDE = ['revit3-exam.html', 'revit3-exam-admin.html', 'sc-team-dashboard.html', 'sc-team-login.html',
-                 'scdc-leads-dashboard.html', 'course-roster.html', 'certificates-list.html', 'email-test.html'];
+                 'scdc-leads-dashboard.html', 'course-roster.html', 'certificates-list.html', 'email-test.html',
+                 'giveaway-admin.html'];
+  // Christmas giveaway promo card (bottom-right). Set to false to hide it everywhere.
+  var GIVEAWAY_PROMO = false;
+  var GIVEAWAY_END = new Date('2026-12-24T23:00:00+02:00');
   var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (EXCLUDE.indexOf(page) !== -1) return;
   if (!inSeason || window.__xmasLoaded) return;
@@ -45,7 +49,10 @@
     '.xstar{position:fixed;z-index:44;pointer-events:none;color:#ffd96a;font-size:10px;animation:twk 2.4s ease-in-out infinite}' +
     '@keyframes twk{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}' +
     '@media (max-width:640px){#xmasSanta{width:150px}}' +
-    '#xmasToast.show{opacity:1;transform:none}';
+    '#xmasToast.show{opacity:1;transform:none}' +
+    '#gwPromo{position:fixed;bottom:18px;right:18px;z-index:56;display:flex;align-items:center;gap:10px;background:rgba(18,18,22,.94);border:1px solid rgba(233,197,90,.6);border-radius:16px;padding:10px 12px 10px 14px;color:#fff;text-decoration:none;font-weight:800;font-size:13px;box-shadow:0 8px 30px rgba(0,0,0,.45);backdrop-filter:blur(8px);max-width:290px}' +
+    '#gwPromo b{color:#e9c55a}#gwPromo .gx{background:none;border:0;color:#a1a1aa;font-size:16px;cursor:pointer;padding:0 2px}' +
+    '@media (max-width:640px){#gwPromo{bottom:70px;right:12px;font-size:12px}}';
   document.head.appendChild(css);
 
   function init() {
@@ -124,6 +131,20 @@
     label();
     if (!reduced) document.body.appendChild(btn);
     new MutationObserver(label).observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
+
+    // ---------- giveaway promo ----------
+    var gwClosed = false; try { gwClosed = sessionStorage.getItem('sc_gw_promo_x') === '1'; } catch (e) {}
+    if (GIVEAWAY_PROMO && !gwClosed && page !== 'giveaway.html' && now < GIVEAWAY_END) {
+      var gp = document.createElement('a'); gp.id = 'gwPromo'; gp.href = 'giveaway.html';
+      var paintPromo = function () {
+        gp.dir = isAr() ? 'rtl' : 'ltr';
+        gp.innerHTML = '<span style="font-size:22px">🎁</span><span>' + (isAr() ? '<b>سحب الميلاد</b> — عشر جوائز، والمشاركة مجانية' : '<b>Christmas Giveaway</b> — ten prizes, free to enter') +
+          '</span><button class="gx" type="button" aria-label="' + (isAr() ? 'إغلاق' : 'Close') + '">✕</button>';
+        gp.querySelector('.gx').onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); gp.remove(); try { sessionStorage.setItem('sc_gw_promo_x', '1'); } catch (e) {} };
+      };
+      paintPromo(); document.body.appendChild(gp);
+      new MutationObserver(paintPromo).observe(document.documentElement, { attributes: true, attributeFilter: ['dir', 'lang'] });
+    }
 
     // ---------- greeting (once per visit) ----------
     var seen = false; try { seen = sessionStorage.getItem('sc_xmas_hi') === '1'; } catch (e) {}

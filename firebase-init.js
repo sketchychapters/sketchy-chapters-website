@@ -255,6 +255,7 @@ async function submitCart(cartItems) {
   const skipped = [];
   let freeCourseUsedThisSubmission = false;
   let birthdayDiscountUsedThisSubmission = false;
+  const usedOnceDiscounts = [];
 
   const hasEnrollmentHistory = existingEnrollments.length > 0;
 
@@ -300,10 +301,15 @@ async function submitCart(cartItems) {
         bestDiscount = Math.max(bestDiscount, level.birthdayDiscount);
         birthdayDiscountUsedThisSubmission = true; // بيتطبق على دورة وحدة بس من كل السلة
       }
-      const specialDiscounts = studentData.specialDiscounts || [];
-      const specialMatch = specialDiscounts.find(sd => sd.courseName === item.courseName || sd.courseName === "*");
-      if (specialMatch) {
-        bestDiscount = Math.max(bestDiscount, specialMatch.discountPercent);
+      const specialDiscounts = (studentData.specialDiscounts || []).filter(sd =>
+        !(sd.expiresAt && new Date(sd.expiresAt) < new Date()) && !usedOnceDiscounts.includes(sd));
+      // best matching special discount (an exact course match or "*" for any course)
+      const specialMatch = specialDiscounts
+        .filter(sd => sd.courseName === item.courseName || sd.courseName === "*")
+        .sort((x, y) => y.discountPercent - x.discountPercent)[0];
+      if (specialMatch && specialMatch.discountPercent > bestDiscount) {
+        bestDiscount = specialMatch.discountPercent;
+        if (specialMatch.once) usedOnceDiscounts.push(specialMatch); // single-use (giveaway prizes): removed after this booking
       }
       if (bestDiscount > 0) finalPrice = finalPrice - (finalPrice * bestDiscount / 100);
       discountApplied = bestDiscount;
@@ -332,6 +338,7 @@ async function submitCart(cartItems) {
   };
   if (freeCourseUsedThisSubmission) updates.freeCourseUsedYear = thisYear;
   if (birthdayDiscountUsedThisSubmission) updates.birthdayDiscountUsedYear = thisYear;
+  if (usedOnceDiscounts.length) updates.specialDiscounts = firebase.firestore.FieldValue.arrayRemove(...usedOnceDiscounts);
 
   await db.collection("students").doc(user.uid).set(updates, { merge: true });
 
@@ -495,10 +502,14 @@ async function setSpecialDiscount(studentUid, courseName, discountPercent) {
 }
 
 async function removeSpecialDiscount(studentUid, courseName, discountPercent) {
-  const discount = { courseName, discountPercent: Number(discountPercent) };
-  await db.collection("students").doc(studentUid).update({
-    specialDiscounts: firebase.firestore.FieldValue.arrayRemove(discount)
-  });
+  // read-modify-write so discounts with extra fields (giveaway prizes: expiresAt, once) can be removed too
+  const ref = db.collection("students").doc(studentUid);
+  const doc = await ref.get();
+  const list = (doc.data().specialDiscounts || []).slice();
+  const i = list.findIndex(d => d.courseName === courseName && Number(d.discountPercent) === Number(discountPercent));
+  if (i === -1) return;
+  list.splice(i, 1);
+  await ref.update({ specialDiscounts: list });
 }
 
 async function logPointsChange(studentUid, points, reason) {
