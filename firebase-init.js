@@ -301,15 +301,21 @@ async function submitCart(cartItems) {
         bestDiscount = Math.max(bestDiscount, level.birthdayDiscount);
         birthdayDiscountUsedThisSubmission = true; // بيتطبق على دورة وحدة بس من كل السلة
       }
+      const cartNames = cartItems.map(c => c.courseName);
       const specialDiscounts = (studentData.specialDiscounts || []).filter(sd =>
-        !(sd.expiresAt && new Date(sd.expiresAt) < new Date()) && !usedOnceDiscounts.includes(sd));
-      // best matching special discount (an exact course match or "*" for any course)
+        !(sd.expiresAt && new Date(sd.expiresAt) < new Date()) &&
+        // a package discount covers every course of that package in this booking; others are used once
+        (sd.courses ? true : !usedOnceDiscounts.includes(sd)));
+      // best matching special discount: an exact course, "*" for any course,
+      // or a package (sd.courses) when the whole package is being booked together
       const specialMatch = specialDiscounts
-        .filter(sd => sd.courseName === item.courseName || sd.courseName === "*")
+        .filter(sd => sd.courses
+          ? sd.courses.includes(item.courseName) && sd.courses.every(c => cartNames.includes(c))
+          : (sd.courseName === item.courseName || sd.courseName === "*"))
         .sort((x, y) => y.discountPercent - x.discountPercent)[0];
       if (specialMatch && specialMatch.discountPercent > bestDiscount) {
         bestDiscount = specialMatch.discountPercent;
-        if (specialMatch.once) usedOnceDiscounts.push(specialMatch); // single-use (giveaway prizes): removed after this booking
+        if (specialMatch.once && !usedOnceDiscounts.includes(specialMatch)) usedOnceDiscounts.push(specialMatch); // single-use (giveaway prizes): removed after this booking
       }
       if (bestDiscount > 0) finalPrice = finalPrice - (finalPrice * bestDiscount / 100);
       discountApplied = bestDiscount;

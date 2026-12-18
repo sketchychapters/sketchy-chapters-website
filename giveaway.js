@@ -13,7 +13,9 @@ const GW = {
   prizes: [
     { id: 1,  ar: "خصم 50% على دورة BIM Coordinator", en: "50% off the BIM Coordinator course", kind: "discount", course: "BIM Coordinator", pct: 50 },
     { id: 2,  ar: "دورة مجانية: AutoCAD أو Photoshop أو Illustrator", en: "A free course: AutoCAD, Photoshop or Illustrator", kind: "manual" },
-    { id: 3,  ar: "خصم 30% على أي دورة", en: "30% off any course", kind: "discount", course: "*", pct: 30 },
+    { id: 3,  ar: "خصم 30% على باقة العمارة والتصميم الداخلي المتكاملة", en: "30% off The Complete Architecture & Interior Package", kind: "discount", pct: 30,
+      course: "Architecture & Interior Package", // label only: the discount covers these courses when the whole package is booked (offers.html, Package 05)
+      courses: ["AutoCAD 2D/3D", "Revit Architecture", "Revit Architecture Advanced + V-Ray", "Photoshop Rendering", "Lumion"] },
     { id: 4,  ar: "خصم 25% على أي دورة", en: "25% off any course", kind: "discount", course: "*", pct: 25 },
     { id: 5,  ar: "جلسة لتطوير السيرة الذاتية وملف الأعمال", en: "A CV and portfolio session", kind: "manual" },
     { id: 6,  ar: "خصم 20% على خدمات Academic Collaboration", en: "20% off Academic Collaboration services", kind: "manual" },

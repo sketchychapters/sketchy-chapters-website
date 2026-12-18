@@ -31,7 +31,7 @@
     <p class="text-zinc-400 text-xs mt-1" id="datesLine"></p>
   </div>
   <div class="flex gap-2">
-    <a href="giveaway.html" target="_blank" class="btn border border-amber-500/30 gold">فتح صفحة السحب ↗</a>
+    <a href="giveaway" target="_blank" class="btn border border-amber-500/30 gold">فتح صفحة السحب ↗</a>
     <a href="sc-team-dashboard.html" class="btn border border-amber-500/30 gold">رجوع للوحة التحكم</a>
   </div>
 </div>
@@ -260,7 +260,7 @@ async function redraw(prizeId){
 /* ---------- winners + delivery ---------- */
 function prizeMsg(p){
   if (p.kind === 'points') return `🎁 تهانينا! فزت في Giveaway 2027 بجائزة ${p.ar}، وأُضيفت النقاط إلى حسابك.`;
-  if (p.kind === 'discount') return `🎁 تهانينا! فزت في Giveaway 2027 بجائزة ${p.ar}. يُطبَّق الخصم تلقائيًا عند تسجيلك، وهو صالح لاستخدام واحد حتى 31/1/2027.`;
+  if (p.kind === 'discount') return `🎁 تهانينا! فزت في Giveaway 2027 بجائزة ${p.ar}. يُطبَّق الخصم تلقائيًا عند تسجيلك${p.courses ? ' في الباقة كاملة من صفحة العروض' : ''}، وهو صالح لاستخدام واحد حتى 31/1/2027.`;
   return `🎁 تهانينا! فزت في Giveaway 2027 بجائزة ${p.ar}. سيتواصل معك فريقنا قريبًا لترتيب التفاصيل.`;
 }
 function renderWinners(){
@@ -287,7 +287,7 @@ async function deliver(prizeId){
   if (!await customConfirm(`تسليم الجائزة لـ ${w.name}:\n${what}`)) return;
   try {
     if (p.kind === 'points') await addPointsToStudent(w.uid, p.points, 'Giveaway 2027 — جائزة ' + p.id);
-    if (p.kind === 'discount') await db.collection('students').doc(w.uid).update({ specialDiscounts: firebase.firestore.FieldValue.arrayUnion({ courseName: p.course, discountPercent: p.pct, expiresAt: GW.prizeExpires, once: true, source: 'giveaway-' + GW.id }) });
+    if (p.kind === 'discount') await db.collection('students').doc(w.uid).update({ specialDiscounts: firebase.firestore.FieldValue.arrayUnion(Object.assign({ courseName: p.course, discountPercent: p.pct, expiresAt: GW.prizeExpires, once: true, source: 'giveaway-' + GW.id }, p.courses ? { courses: p.courses } : {})) });
     await addNotification(w.uid, prizeMsg(p), 'account.html');
     await privRef('winners').set({ ['p' + prizeId]: { ...w, delivered: true, deliveredAt: new Date().toISOString() } }, { merge: true });
     priv.winners['p' + prizeId].delivered = true; toast('✅ تسلّمت الجائزة وانبعت الإشعار'); renderWinners();
