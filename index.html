@@ -678,38 +678,69 @@
     <script>
         /* ================= VILLA WALKTHROUGH (scroll story) ================= */
         (function () {
-            var N = 169, frames = new Array(N), loaded = 0, cur = 0, target = 0, lastDrawn = -1, raf = null;
+            var BASE = 'villa-frames/', cur = 0, target = 0, lastDrawn = null, raf = null, drawQueued = false;
             var walk = document.getElementById('villaWalk'), cv = document.getElementById('villaCanvas'), ctx = cv.getContext('2d');
             var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             var loader = document.getElementById('villaLoader');
             document.body.classList.add('villa-walking');
             function clamp(v, a, b) { return Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, v)); }
-            function ok(im) { return im && im.complete && im.naturalWidth; }
-            function size() { var d = Math.min(window.devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; lastDrawn = -1; draw(Math.round(cur)); }
+            function onLoProgress(f) { document.getElementById('villaLd').style.transform = 'scaleX(' + Math.min(1, f / .35) + ')'; if (f >= .35) hideLoader(); }
+            function hideLoader() { loader.classList.add('done'); }
+            function requestDraw() { if (drawQueued) return; drawQueued = true; requestAnimationFrame(function () { drawQueued = false; draw(Math.round(cur)); }); }
+            function size() { var d = Math.min(window.devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; lastDrawn = null; draw(Math.round(cur)); }
             function draw(i) {
-                while (i > 0 && !ok(frames[i])) i--;
-                var im = frames[i]; if (!ok(im) || i === lastDrawn) return;
+                var im = best(i); if (!im || im === lastDrawn) return;
                 var cw = cv.width, ch = cv.height, s = Math.max(cw / im.naturalWidth, ch / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
-                ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h); lastDrawn = i;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h); lastDrawn = im;
             }
-            function load(i) {
+            /* Two sets of frames: a light 640px set (~2MB) that loads first so the walk never stops,
+               then the sharp 1280px set loads around wherever the visitor is and replaces it frame by frame. */
+            var N = 169, lo = new Array(N), hi = new Array(N), loReady = 0;
+            var conn = navigator.connection || {};
+            var slowNet = !!(conn.saveData || /(^|-)2g|3g/.test(conn.effectiveType || ''));
+            function src(set, i) { return BASE + (set === 'lo' ? 'lo/' : '') + String(i + 1).padStart(3, '0') + '.webp'; }
+            function fetchFrame(set, i) {
                 return new Promise(function (res) {
-                    var im = new Image(); im.decoding = 'async';
-                    im.onload = im.onerror = function () { loaded++; document.getElementById('villaLd').style.transform = 'scaleX(' + Math.min(1, loaded / 30) + ')'; if (i === 0) size(); else lastDrawn = -1; res(); };
-                    im.src = 'villa-frames/' + String(i + 1).padStart(3, '0') + '.webp'; frames[i] = im;
+                    var im = new Image(); im.decoding = 'async'; im.src = src(set, i);
+                    var done = function () { (set === 'lo' ? lo : hi)[i] = im; if (set === 'lo') { loReady++; onLoProgress(loReady / N); } lastDrawn = -1; requestDraw(); res(); };
+                    // decode() finishes the work off the scroll path, so drawing later never hitches
+                    (im.decode ? im.decode() : new Promise(function (r, j) { im.onload = r; im.onerror = j; })).then(done, function () { res(); });
                 });
             }
-            function hideLoader() { loader.classList.add('done'); }
-            (async function () {
-                await load(0);
-                for (var k = 1; k < N; k += 12) {
-                    var batch = []; for (var i = k; i < Math.min(N, k + 12); i++) batch.push(load(i));
-                    await Promise.all(batch);
-                    if (loaded >= 30) hideLoader();     // the walk can start; the rest keeps loading
+            function pool(list, n, set) {
+                var k = 0;
+                function next() { if (k >= list.length) return Promise.resolve(); var i = list[k++]; return fetchFrame(set, i).then(next); }
+                var runners = []; for (var r = 0; r < n; r++) runners.push(next()); return Promise.all(runners);
+            }
+            function best(i) {   // the sharpest frame we have at i, or the nearest frame we have
+                if (hi[i]) return hi[i]; if (lo[i]) return lo[i];
+                for (var d = 1; d < N; d++) {
+                    var a = i - d, b = i + d;
+                    if (a >= 0 && (hi[a] || lo[a])) return hi[a] || lo[a];
+                    if (b < N && (hi[b] || lo[b])) return hi[b] || lo[b];
                 }
-                hideLoader(); tick();
-            })();
-            setTimeout(hideLoader, 6000);
+                return null;
+            }
+            function startLoading() {
+                // light set: first frame, then evenly spread frames (so any scroll position has a near frame), then the rest
+                var order = [0], seen = { 0: 1 };
+                [16, 8, 4, 2, 1].forEach(function (step) { for (var i = 0; i < N; i += step) if (!seen[i]) { seen[i] = 1; order.push(i); } });
+                pool(order, 6, 'lo').then(function () {
+                    if (slowNet) return;   // on slow or data-saver connections the light set is all we load
+                    var queue = []; for (var i = 0; i < N; i++) queue.push(i);
+                    var started = {};
+                    function nextHi() {    // always fetch the sharp frame closest to where the visitor is now
+                        var c = Math.round(cur), bestI = -1, bestD = 1e9;
+                        for (var j = 0; j < N; j++) if (!started[j]) { var d = Math.abs(j - c); if (d < bestD) { bestD = d; bestI = j; } }
+                        if (bestI < 0) return Promise.resolve();
+                        started[bestI] = 1; return fetchFrame('hi', bestI).then(nextHi);
+                    }
+                    return Promise.all([nextHi(), nextHi(), nextHi(), nextHi()]);
+                });
+            }
+
+            setTimeout(hideLoader, 5000);   // never hold the page
 
             function progress() { var r = walk.getBoundingClientRect(); return clamp(-r.top / (walk.offsetHeight - innerHeight)); }
             function frameFor(p) { return clamp((p - .06) / .87) * (N - 1); }
@@ -742,7 +773,7 @@
             addEventListener('resize', function () { size(); tick(); });
             idx.forEach(function (b) { b.addEventListener('click', function () { scrollTo({ top: walk.offsetTop + pFor(+b.dataset.f - 1) * (walk.offsetHeight - innerHeight), behavior: 'smooth' }); }); });
             document.getElementById('villaSkip').addEventListener('click', function () { document.getElementById('about').scrollIntoView({ behavior: 'smooth' }); });
-            size(); tick();
+            size(); startLoading(); tick();
         })();
     </script>
 
