@@ -37,12 +37,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     <style>
-        html { overflow-x: hidden; width: 100%; }
+        html { overflow-x: hidden; overflow-x: clip; width: 100%; } /* clip keeps the sticky walkthrough working */
         body {
             font-family: 'Plus Jakarta Sans', 'Tajawal', sans-serif;
             background-color: #08080a;
             color: #e0e6ed;
-            overflow-x: hidden;
+            overflow-x: hidden; overflow-x: clip;
             width: 100%;
             position: relative;
         }
@@ -69,118 +69,55 @@
         [lang="en"] .lang-ar { display: none !important; }
         .slogan-text { font-family: 'Plus Jakarta Sans', 'Tajawal', sans-serif; font-weight: 800; letter-spacing: 0.1em; }
 
-        /* ================= INTRO ANIMATION ================= */
-        #introOverlay {
-            position: fixed; inset: 0; z-index: 9999;
-            background: #08080a;
-            display: flex; align-items: center; justify-content: center;
-            overflow: hidden;
-        }
-        #introOverlay.intro-hidden { display: none; }
-        #introOverlay.intro-exit { animation: introFadeToBlack 1.6s ease forwards; }
-        @keyframes introFadeToBlack {
-            0%   { opacity: 1; background-color: #08080a; }
-            35%  { opacity: 1; background-color: #000000; }
-            100% { opacity: 0; background-color: #000000; }
-        }
-        #introFlash {
-            position: absolute; inset: 0; z-index: 3; pointer-events: none;
-            background: radial-gradient(circle, rgba(255,255,255,0.95) 0%, rgba(212,175,55,0.55) 35%, transparent 70%);
-            opacity: 0;
-        }
-        #introOverlay.intro-exit #introFlash { animation: introFlashPulse 0.6s ease-out forwards; }
-        @keyframes introFlashPulse {
-            0%   { opacity: 0; transform: scale(0.25); }
-            35%  { opacity: 1; }
-            100% { opacity: 0; transform: scale(3); }
-        }
-        .intro-particle {
-            position: absolute; width: 2px; height: 2px;
-            background: #d4af37; border-radius: 50%;
-            box-shadow: 0 0 6px 1px rgba(212,175,55,0.7);
-            opacity: 0; animation: introParticleRise linear infinite;
-        }
-        @keyframes introParticleRise {
-            0%   { transform: translateY(0) scale(1); opacity: 0; }
-            10%  { opacity: 0.8; }
-            90%  { opacity: 0.3; }
-            100% { transform: translateY(-420px) scale(0.4); opacity: 0; }
-        }
-        .intro-grid-line {
-            stroke: #d4af37; stroke-width: 0.75; fill: none;
-            stroke-dasharray: 620; stroke-dashoffset: 620; opacity: 0.25;
-            animation: introDrawLine 1.7s cubic-bezier(.65,0,.35,1) forwards;
-        }
-        @keyframes introDrawLine { to { stroke-dashoffset: 0; } }
-        #introWordmark {
-            opacity: 0; transform: scale(0.85);
-            animation: introLogoIn 1s cubic-bezier(.34,1.56,.64,1) forwards;
-            animation-delay: 2.0s;
-        }
-        @keyframes introLogoIn { to { opacity: 1; transform: scale(1); } }
-        #introSlogan {
-            opacity: 0; transform: translateY(10px);
-            animation: introTagIn 0.9s ease forwards;
-            animation-delay: 2.75s;
-        }
-        #introTagline {
-            opacity: 0; transform: translateY(10px);
-            animation: introTagIn 0.8s ease forwards;
-            animation-delay: 3.2s;
-        }
-        @keyframes introTagIn { to { opacity: 1; transform: translateY(0); } }
-        #introSweep {
-            position: absolute; top: 0; bottom: 0; width: 40%;
-            background: linear-gradient(90deg, transparent, rgba(212,175,55,0.15), transparent);
-            transform: translateX(-150%);
-            animation: introSweepMove 2.4s ease-in-out forwards;
-            animation-delay: 0.4s;
-        }
-        @keyframes introSweepMove { to { transform: translateX(250%); } }
-        .intro-glow-ring {
-            position: absolute; width: 360px; height: 360px; border-radius: 50%;
-            border: 1px solid rgba(212,175,55,0.25);
-            animation: introRingPulse 2.6s ease-out infinite;
-        }
-        @keyframes introRingPulse {
-            0% { transform: scale(0.6); opacity: 0; }
-            40% { opacity: 0.55; }
-            100% { transform: scale(1.35); opacity: 0; }
-        }
+        /* ================= VILLA WALKTHROUGH (scroll story) ================= */
+        #villaLoader{position:fixed;inset:0;z-index:9999;background:#060607;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;transition:opacity .9s ease,visibility .9s}
+        #villaLoader.done{opacity:0;visibility:hidden}
+        #villaLoader img{width:min(280px,58vw)}
+        #villaLoader .bar{width:min(260px,60vw);height:1px;background:rgba(255,255,255,.12);position:relative;overflow:hidden}
+        #villaLoader .bar i{position:absolute;inset:0;background:#e3bf4a;transform-origin:left;transform:scaleX(0);transition:transform .2s}
+        body.villa-walking > header{opacity:0;pointer-events:none;transform:translateY(-10px)}
+        body > header{transition:opacity .6s ease,transform .6s ease}
+        #villaWalk{position:relative;height:1100vh}
+        #villaWalk .stick{position:sticky;top:0;height:100vh;overflow:hidden}
+        #villaCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+        #villaWalk .vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 50%,transparent 55%,rgba(0,0,0,.55)),linear-gradient(180deg,rgba(0,0,0,.35),transparent 22%,transparent 62%,rgba(0,0,0,.75))}
+        #villaWalk .frameLines{position:absolute;inset:26px;pointer-events:none;border:1px solid rgba(227,191,74,.22)}
+        #villaCover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px;background:radial-gradient(70% 60% at 50% 50%,rgba(8,8,10,.55),rgba(8,8,10,.25))}
+        #villaCover h1{text-shadow:0 6px 40px rgba(0,0,0,.6)}
+        .villa-cue{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);text-align:center;font-size:10px;font-weight:600;letter-spacing:.4em;text-transform:uppercase;color:#d4d4d8}
+        .villa-cue i{display:block;width:1px;height:46px;margin:12px auto 0;background:linear-gradient(#e3bf4a,transparent);animation:villaCue 1.8s ease-in-out infinite}
+        @keyframes villaCue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+        .villa-chap{position:absolute;inset-inline-start:clamp(28px,6vw,96px);bottom:clamp(60px,12vh,120px);max-width:560px;opacity:0;transform:translateY(22px);transition:opacity .9s ease,transform .9s ease;pointer-events:none}
+        .villa-chap.on{opacity:1;transform:none}
+        .villa-chap .no{font-size:11px;font-weight:600;letter-spacing:.5em;text-transform:uppercase;color:#e3bf4a}
+        .villa-chap .no:after{content:"";display:inline-block;width:56px;height:1px;background:#e3bf4a;vertical-align:middle;margin-inline-start:14px}
+        .villa-chap h2{font:500 clamp(40px,5.4vw,78px)/1.02 'Cormorant Garamond',serif;margin-top:12px;color:#fff;text-shadow:0 4px 30px rgba(0,0,0,.55)}
+        .villa-chap p.d{font-size:clamp(14px,1.15vw,17px);line-height:1.75;color:#e4e4e7;margin-top:12px;text-shadow:0 2px 16px rgba(0,0,0,.7)}
+        #villaIndex{position:absolute;inset-inline-end:clamp(22px,4vw,56px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:18px;opacity:0;transition:opacity .6s}
+        #villaIndex.on{opacity:1}
+        #villaIndex button{display:flex;align-items:center;justify-content:flex-end;gap:12px;font-size:10px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;color:rgba(255,255,255,.45);background:none;border:0;cursor:pointer}
+        #villaIndex button span{opacity:0;transition:opacity .3s}
+        #villaIndex button:hover span,#villaIndex button.cur span{opacity:1}
+        #villaIndex button.cur{color:#f5d76e}
+        #villaIndex button i{display:block;width:22px;height:1px;background:currentColor;transition:width .3s}
+        #villaIndex button.cur i{width:44px}
+        #villaFinale{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 24px;opacity:0;pointer-events:none;transition:opacity 1s;background:radial-gradient(60% 55% at 50% 50%,rgba(6,6,8,.78),rgba(6,6,8,.25) 70%,transparent)}
+        #villaFinale.on{opacity:1;pointer-events:auto}
+        #villaFinale img{width:min(360px,64vw)}
+        #villaSkip{position:fixed;top:22px;inset-inline-end:26px;z-index:60;cursor:pointer;font-size:10px;font-weight:600;letter-spacing:.35em;text-transform:uppercase;color:#e4e4e7;padding:10px 16px;border:1px solid rgba(255,255,255,.25);border-radius:99px;background:rgba(8,8,10,.35);backdrop-filter:blur(6px);transition:opacity .4s}
+        #villaSkip.hide{opacity:0;pointer-events:none}
+        #villaProg{position:fixed;left:0;top:0;height:2px;width:100%;background:#e3bf4a;z-index:60;transform-origin:left;transform:scaleX(0)}
+        #villaProg.hide{opacity:0}
+        @media (max-width:760px){#villaIndex{display:none}.villa-chap{inset-inline-end:24px}#villaWalk .frameLines{inset:14px}}
+        @media (prefers-reduced-motion:reduce){.villa-cue i{animation:none}}
     </style>
 </head>
 <body class="selection:bg-amber-500 selection:text-black">
 
-    <!-- ================= INTRO ANIMATION ================= -->
-    <div id="introOverlay">
-        <div id="introFlash"></div>
-        <div id="introSweep"></div>
-        <div class="intro-glow-ring"></div>
-        <div id="introParticles"></div>
-
-        <svg class="absolute" style="pointer-events:none; width:230px; height:270px; left:50%; top:36%; transform:translate(-50%,-50%);" viewBox="0 0 200 240">
-            <path d="M 10 10 L 190 10 L 190 40 L 60 40 L 60 110 L 10 110 Z" class="intro-grid-line" style="animation-delay:0.15s"/>
-            <path d="M 190 230 L 10 230 L 10 200 L 140 200 L 140 130 L 190 130 Z" class="intro-grid-line" style="animation-delay:0.4s"/>
-        </svg>
-
-        <div class="relative text-center px-6">
-            <div id="introWordmark" class="flex flex-col items-center">
-                <img src="logo.png" alt="Sketchy Chapters" class="h-14 md:h-16 w-auto object-contain mb-5" onerror="this.style.display='none'; document.getElementById('introLogoFallback').style.display='block';">
-                <span id="introLogoFallback" class="hidden text-2xl md:text-3xl font-black tracking-wider text-white mb-5">
-                    <span class="lang-en">SKETCHY <span class="gold-accent">CHAPTERS</span></span>
-                    <span class="lang-ar">سكتشي <span class="gold-accent">تشابترز</span></span>
-                </span>
-            </div>
-            <p id="introSlogan" class="slogan-text text-white text-lg md:text-2xl mb-3">
-                <span class="lang-en">Every Sketch Tells a Story</span>
-                <span class="lang-ar">وراء كل خط حكاية تُروى</span>
-            </p>
-            <p id="introTagline" class="text-amber-300/70 text-[10px] md:text-xs uppercase tracking-[0.4em] font-bold">
-                <span class="lang-en">Design &middot; Construction &middot; Interiors</span>
-                <span class="lang-ar">تصميم · بناء · ديكور</span>
-            </p>
-        </div>
-    </div>
+    <!-- ================= VILLA WALKTHROUGH: loader ================= -->
+    <div id="villaLoader"><img src="logo.png" alt="Sketchy Chapters"><div class="bar"><i id="villaLd"></i></div></div>
+    <div id="villaProg"></div>
+    <button id="villaSkip" type="button"><span class="lang-en">Skip tour ↓</span><span class="lang-ar">تخطّي الجولة ↓</span></button>
 
     <!-- ================= HEADER / NAVIGATION ================= -->
     <header class="glass-card fixed top-0 w-full z-50 border-b border-amber-500/15 py-4 px-6 md:px-12 flex items-center justify-between gap-3">
@@ -258,7 +195,74 @@
     </div>
 
     <!-- Hero Section -->
-    <section class="min-h-screen relative flex items-center justify-center pt-20 overflow-hidden">
+    <!-- ================= VILLA WALKTHROUGH: scroll story (visitor controls the pace) ================= -->
+    <section id="villaWalk" aria-label="Villa walkthrough">
+        <div class="stick">
+            <canvas id="villaCanvas"></canvas>
+            <div class="vig"></div>
+            <div class="frameLines"></div>
+
+            <div id="villaCover">
+                <div class="inline-block px-4 py-1.5 rounded-full glass-card text-xs font-bold gold-accent mb-6 uppercase tracking-widest border border-amber-500/30">
+                    <span class="lang-en">Architecture • Interior • Construction</span>
+                    <span class="lang-ar">هندسة معمارية • تصميم داخلي • تنفيذ وتعهدات</span>
+                </div>
+                <h1 class="text-4xl md:text-7xl font-black mb-4 leading-tight tracking-tight text-white">
+                    <span class="lang-en">SKETCHY <span class="gold-gradient-text">CHAPTERS</span></span>
+                    <span class="lang-ar">سكتشي <span class="gold-gradient-text">تشابترز</span></span>
+                    <br>
+                    <span class="text-2xl md:text-5xl font-light text-gray-200">
+                        <span class="lang-en">Design & Construction (SCDC)</span>
+                        <span class="lang-ar">للتصميم والبناء (SCDC)</span>
+                    </span>
+                </h1>
+                <p class="slogan-text text-white text-xl md:text-3xl">
+                    <span class="lang-en">Every Sketch Tells a Story</span>
+                    <span class="lang-ar">وراء كل خط حكاية تُروى</span>
+                </p>
+                <div class="villa-cue"><span class="lang-en">Scroll to step inside</span><span class="lang-ar">مرّر للدخول</span><i></i></div>
+            </div>
+
+            <div class="villa-chap" data-from="8" data-to="33"><p class="no">Chapter 01</p><h2>The Arrival</h2>
+                <p class="d"><span class="lang-en">Stone, water and the last light of the day. Every home begins with how it welcomes you.</span><span class="lang-ar">الحجر والماء وآخر ضوء النهار. كل بيت يبدأ بطريقة استقباله لك.</span></p></div>
+            <div class="villa-chap" data-from="35" data-to="55"><p class="no">Chapter 02</p><h2>The Threshold</h2>
+                <p class="d"><span class="lang-en">A pivot door opens onto warm timber and quiet volume — the first step inside.</span><span class="lang-ar">باب محوري ينفتح على الخشب الدافئ والمساحة الهادئة. الخطوة الأولى إلى الداخل.</span></p></div>
+            <div class="villa-chap" data-from="57" data-to="87"><p class="no">Chapter 03</p><h2>Living &amp; Dining</h2>
+                <p class="d"><span class="lang-en">Calacatta marble, brushed brass and long views to the garden. A space made for gathering.</span><span class="lang-ar">رخام كالاكاتا ونحاس مطفي وإطلالة ممتدة على الحديقة. مساحة صُممت للّقاء.</span></p></div>
+            <div class="villa-chap" data-from="90" data-to="117"><p class="no">Chapter 04</p><h2>The Master Suite</h2>
+                <p class="d"><span class="lang-en">Soft linen, leather and layered light — designed for rest, detailed for comfort.</span><span class="lang-ar">كتان ناعم وجلد وإضاءة متدرّجة. صُمّم للراحة بأدق التفاصيل.</span></p></div>
+            <div class="villa-chap" data-from="120" data-to="146"><p class="no">Chapter 05</p><h2>The Spa Bath</h2>
+                <p class="d"><span class="lang-en">Travertine walls, a freestanding tub and gold fittings. Everyday rituals, elevated.</span><span class="lang-ar">جدران ترافرتين وحوض مستقل وتجهيزات ذهبية. طقوس يومية بلمسة فاخرة.</span></p></div>
+
+            <div id="villaFinale">
+                <img src="logo.png" alt="Sketchy Chapters">
+                <p class="slogan-text text-white text-xl md:text-3xl mt-7">
+                    <span class="lang-en">Every Sketch Tells A <span class="gold-gradient-text">Story</span></span>
+                    <span class="lang-ar">وراء كل خط <span class="gold-gradient-text">حكاية</span> تُروى</span>
+                </p>
+                <div class="flex flex-wrap justify-center gap-4 mt-8">
+                    <a href="portfolio.html" target="_blank" class="bg-gold text-black px-8 py-4 rounded-full font-extrabold text-sm uppercase tracking-wider hover:brightness-110 transition shadow-xl">
+                        <span class="lang-en">Explore Our Portfolio</span><span class="lang-ar">استكشف معرض أعمالنا</span>
+                    </a>
+                    <a href="estimator.html" class="glass-card text-white border border-amber-500/30 px-8 py-4 rounded-full font-extrabold text-sm uppercase tracking-wider hover:bg-amber-500/10 transition">
+                        <span class="lang-en">Calculate Your Project Estimated Cost</span><span class="lang-ar">احسب التكلفة التقديرية لمشروعك</span>
+                    </a>
+                </div>
+            </div>
+
+            <nav id="villaIndex" aria-label="Chapters">
+                <button type="button" data-f="20"><span>Arrival</span><i></i></button>
+                <button type="button" data-f="45"><span>Threshold</span><i></i></button>
+                <button type="button" data-f="72"><span>Living</span><i></i></button>
+                <button type="button" data-f="104"><span>Suite</span><i></i></button>
+                <button type="button" data-f="133"><span>Spa</span><i></i></button>
+                <button type="button" data-f="166"><span>Night</span><i></i></button>
+            </nav>
+        </div>
+    </section>
+
+    <!-- Original hero: hidden, its content is now the walkthrough cover/finale -->
+    <section class="min-h-screen relative items-center justify-center pt-20 overflow-hidden" style="display:none">
         <div dir="ltr" class="swiper heroSwiper absolute inset-0 w-full h-full z-0">
             <div class="swiper-wrapper">
                <div class="swiper-slide bg-cover bg-center" style="background-image: linear-gradient(180deg, rgba(8,8,10,0.85) 0%, rgba(8,8,10,0.95) 100%), url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=1920');"></div>
@@ -668,38 +672,77 @@
                 if (btnText) btnText.textContent = 'English';
             }
 
-            const particlesWrap = document.getElementById('introParticles');
-            if (particlesWrap) {
-                for (let i = 0; i < 26; i++) {
-                    const p = document.createElement('div');
-                    p.className = 'intro-particle';
-                    p.style.left = Math.random() * 100 + '%';
-                    p.style.bottom = '0';
-                    p.style.animationDuration = (3 + Math.random() * 3) + 's';
-                    p.style.animationDelay = (Math.random() * 2.5) + 's';
-                    particlesWrap.appendChild(p);
-                }
-            }
         });
     </script>
 
     <script>
+        /* ================= VILLA WALKTHROUGH (scroll story) ================= */
         (function () {
-            var seen = sessionStorage.getItem('scdc_intro_seen');
-            var overlay = document.getElementById('introOverlay');
-            if (seen === 'true') { overlay.classList.add('intro-hidden'); return; }
-            document.body.style.overflow = 'hidden';
-            var dismissed = false;
-            function endIntro() {
-                if (dismissed) return;
-                dismissed = true;
-                sessionStorage.setItem('scdc_intro_seen', 'true');
-                overlay.classList.add('intro-exit');
-                document.body.style.overflow = '';
-                setTimeout(function () { overlay.classList.add('intro-hidden'); }, 1600);
+            var N = 169, frames = new Array(N), loaded = 0, cur = 0, target = 0, lastDrawn = -1, raf = null;
+            var walk = document.getElementById('villaWalk'), cv = document.getElementById('villaCanvas'), ctx = cv.getContext('2d');
+            var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var loader = document.getElementById('villaLoader');
+            document.body.classList.add('villa-walking');
+            function clamp(v, a, b) { return Math.max(a === undefined ? 0 : a, Math.min(b === undefined ? 1 : b, v)); }
+            function ok(im) { return im && im.complete && im.naturalWidth; }
+            function size() { var d = Math.min(window.devicePixelRatio || 1, 2); cv.width = innerWidth * d; cv.height = innerHeight * d; lastDrawn = -1; draw(Math.round(cur)); }
+            function draw(i) {
+                while (i > 0 && !ok(frames[i])) i--;
+                var im = frames[i]; if (!ok(im) || i === lastDrawn) return;
+                var cw = cv.width, ch = cv.height, s = Math.max(cw / im.naturalWidth, ch / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
+                ctx.drawImage(im, (cw - w) / 2, (ch - h) / 2, w, h); lastDrawn = i;
             }
-            window.skipIntro = endIntro;
-            setTimeout(endIntro, 4400);
+            function load(i) {
+                return new Promise(function (res) {
+                    var im = new Image(); im.decoding = 'async';
+                    im.onload = im.onerror = function () { loaded++; document.getElementById('villaLd').style.transform = 'scaleX(' + Math.min(1, loaded / 30) + ')'; if (i === 0) size(); else lastDrawn = -1; res(); };
+                    im.src = 'villa-frames/' + String(i + 1).padStart(3, '0') + '.webp'; frames[i] = im;
+                });
+            }
+            function hideLoader() { loader.classList.add('done'); }
+            (async function () {
+                await load(0);
+                for (var k = 1; k < N; k += 12) {
+                    var batch = []; for (var i = k; i < Math.min(N, k + 12); i++) batch.push(load(i));
+                    await Promise.all(batch);
+                    if (loaded >= 30) hideLoader();     // the walk can start; the rest keeps loading
+                }
+                hideLoader(); tick();
+            })();
+            setTimeout(hideLoader, 6000);
+
+            function progress() { var r = walk.getBoundingClientRect(); return clamp(-r.top / (walk.offsetHeight - innerHeight)); }
+            function frameFor(p) { return clamp((p - .06) / .87) * (N - 1); }
+            function pFor(f) { return .06 + (f / (N - 1)) * .87; }
+            var chaps = [].slice.call(document.querySelectorAll('.villa-chap')), idx = [].slice.call(document.querySelectorAll('#villaIndex button'));
+            var starts = [1, 35, 57, 90, 120, 148];
+            function ui(p) {
+                var f = cur + 1, cover = document.getElementById('villaCover');
+                document.getElementById('villaProg').style.transform = 'scaleX(' + p + ')';
+                cover.style.opacity = 1 - clamp(p / .05); cover.style.transform = 'scale(' + (1 + clamp(p / .05) * .04) + ')';
+                cover.style.pointerEvents = p > .03 ? 'none' : '';
+                chaps.forEach(function (c) { c.classList.toggle('on', f >= +c.dataset.from && f <= +c.dataset.to); });
+                document.getElementById('villaFinale').classList.toggle('on', f >= 158);
+                document.getElementById('villaIndex').classList.toggle('on', p > .05 && p < .985);
+                var k = 0; starts.forEach(function (s, j) { if (f >= s) k = j; });
+                idx.forEach(function (b, j) { b.classList.toggle('cur', j === k); });
+                var past = p >= .985 || walk.getBoundingClientRect().bottom < innerHeight * .6;
+                document.body.classList.toggle('villa-walking', !past);
+                document.getElementById('villaSkip').classList.toggle('hide', past);
+                document.getElementById('villaProg').classList.toggle('hide', past);
+            }
+            function tick() {
+                var p = progress(); target = frameFor(p);
+                cur += reduce ? (target - cur) : (target - cur) * .14;   // a little inertia so the walk glides
+                if (Math.abs(target - cur) < .02) cur = target;
+                draw(Math.round(cur)); ui(p);
+                raf = Math.abs(target - cur) > .01 ? requestAnimationFrame(tick) : null;
+            }
+            addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(tick); }, { passive: true });
+            addEventListener('resize', function () { size(); tick(); });
+            idx.forEach(function (b) { b.addEventListener('click', function () { scrollTo({ top: walk.offsetTop + pFor(+b.dataset.f - 1) * (walk.offsetHeight - innerHeight), behavior: 'smooth' }); }); });
+            document.getElementById('villaSkip').addEventListener('click', function () { document.getElementById('about').scrollIntoView({ behavior: 'smooth' }); });
+            size(); tick();
         })();
     </script>
 
